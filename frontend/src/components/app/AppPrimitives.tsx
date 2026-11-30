@@ -67,14 +67,21 @@ export function StatCard({
   value,
   hint,
   accent,
+  color,
 }: {
   label: string;
   value: string | number;
   hint?: string;
   accent?: React.ReactNode;
+  color?: BlockColor;
 }) {
   return (
-    <div className="rounded-[24px] border border-[var(--hairline)] bg-[var(--canvas)] p-6">
+    <div
+      className={cn(
+        'rounded-[24px] border border-[var(--hairline)] p-6 transition-colors',
+        color ? BLOCK_BG[color] : 'bg-[var(--canvas)] text-[var(--ink)]',
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="font-eyebrow">{label}</span>
         {accent}

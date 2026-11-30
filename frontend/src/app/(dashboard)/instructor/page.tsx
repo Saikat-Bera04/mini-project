@@ -52,13 +52,14 @@ export default function InstructorDashboardPage() {
       </ColorBlock>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="My Courses" value={data?.courses.length ?? 0} />
+        <StatCard color="mint" label="My Courses" value={data?.courses.length ?? 0} />
         <StatCard
+          color="coral"
           label="Submissions to Grade"
           value={data?.ungradedSubmissionsCount ?? 0}
           hint="Pending review"
         />
-        <StatCard label="Today's Classes" value={data?.todayClasses.length ?? 0} />
+        <StatCard color="cream" label="Today's Classes" value={data?.todayClasses.length ?? 0} />
       </div>
 
       <div className="space-y-4">
@@ -91,7 +92,7 @@ export default function InstructorDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="space-y-4">
+        <Card color="mint" className="space-y-4">
           <PageHeader eyebrow="Schedule" title="Today's classes" />
           {data?.todayClasses.length === 0 ? (
             <p className="text-[15px] opacity-70">No classes scheduled today.</p>

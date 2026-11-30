@@ -22,11 +22,15 @@ export default function InstructorCoursesPage() {
       />
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {(data?.data ?? []).map((c) => (
-          <Card key={c.id} className="space-y-4">
+          <Card
+            key={c.id}
+            color={(c.colorBlock as 'lime' | 'lilac' | 'cream' | 'mint' | 'pink' | 'coral') ?? 'lime'}
+            className="p-6 flex flex-col justify-between space-y-4"
+          >
             <div>
               <p className="font-eyebrow">{c.code}</p>
-              <h3 className="mt-1 text-[20px] font-[540]">{c.name}</h3>
-              <p className="mt-1 text-[14px] opacity-75">
+              <h3 className="mt-2 text-[20px] font-[540]">{c.name}</h3>
+              <p className="mt-1 text-[14px] opacity-80">
                 {c.enrolledCount ?? 0} students enrolled
               </p>
             </div>

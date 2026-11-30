@@ -216,7 +216,7 @@ export function AppShell({
             className={cn(
               'flex items-center gap-3 rounded-[50px] px-3.5 py-2.5 text-[14px] font-[480] transition-colors',
               active
-                ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                ? 'bg-black text-white dark:bg-white dark:text-black'
                 : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]',
             )}
             title={collapsed ? item.label : undefined}

@@ -77,6 +77,7 @@ export default function StudentDashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
+          color="mint"
           label="Attendance"
           value={`${(data?.overallAttendancePercent ?? 100).toFixed(1)}%`}
           accent={
@@ -90,8 +91,9 @@ export default function StudentDashboardPage() {
               : 'All courses on track'
           }
         />
-        <StatCard label="CGPA" value={(data?.cgpa ?? 0).toFixed(2)} hint="10-point scale" />
+        <StatCard color="lilac" label="CGPA" value={(data?.cgpa ?? 0).toFixed(2)} hint="10-point scale" />
         <StatCard
+          color="cream"
           label="Pending Fees"
           value={`₹${((data?.pendingFeesPaise ?? 0) / 100).toLocaleString('en-IN')}`}
           hint={
@@ -101,6 +103,7 @@ export default function StudentDashboardPage() {
           }
         />
         <StatCard
+          color="pink"
           label="Upcoming Deadlines"
           value={data?.deadlines.length ?? 0}
           hint="Next 7 days"
@@ -108,7 +111,7 @@ export default function StudentDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="space-y-4">
+        <Card color="mint" className="space-y-4">
           <PageHeader eyebrow="Schedule" title="Today's classes" />
           {data?.todayClasses.length === 0 ? (
             <p className="text-[15px] opacity-70">No classes scheduled for today.</p>
@@ -135,7 +138,7 @@ export default function StudentDashboardPage() {
           )}
         </Card>
 
-        <Card className="space-y-4">
+        <Card color="coral" className="space-y-4">
           <PageHeader eyebrow="Due Soon" title="Upcoming deadlines" />
           {data?.deadlines.length === 0 ? (
             <p className="text-[15px] opacity-70">No deadlines in the next 7 days.</p>
@@ -164,7 +167,7 @@ export default function StudentDashboardPage() {
         </Card>
       </div>
 
-      <Card className="space-y-4">
+      <Card color="lilac" className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="headline-section">Latest notices</h2>
           <Link href="/student/notices" className="text-[14px] font-medium underline">

@@ -65,12 +65,14 @@ export default function StudentGradesPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="CGPA" value={(data?.cgpa ?? 0).toFixed(2)} hint="Cumulative GPA" />
+        <StatCard color="lilac" label="CGPA" value={(data?.cgpa ?? 0).toFixed(2)} hint="Cumulative GPA" />
         <StatCard
+          color="mint"
           label="Earned Credits"
           value={`${data?.earnedCredits ?? 0} / ${data?.attemptedCredits ?? 0}`}
         />
         <StatCard
+          color="cream"
           label="Semesters Finalized"
           value={Object.keys(data?.sgpaBySemester ?? {}).length}
         />

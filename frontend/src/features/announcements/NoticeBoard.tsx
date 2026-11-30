@@ -28,10 +28,12 @@ export function NoticeBoard() {
     );
   }
 
+  const palette = ['lime', 'lilac', 'cream', 'mint', 'pink', 'coral'] as const;
+
   return (
     <div className="space-y-4">
-      {items.map((a) => (
-        <Card key={a.id} className="space-y-2">
+      {items.map((a, idx) => (
+        <Card key={a.id} color={palette[idx % palette.length]} className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {a.pinned && <Pin className="h-4 w-4" aria-label="Pinned" />}

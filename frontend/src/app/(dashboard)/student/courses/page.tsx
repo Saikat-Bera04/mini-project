@@ -7,15 +7,6 @@ import { EmptyState, PageHeader } from '@/components/app/AppPrimitives';
 import { Button, Card } from '@/components/ui/primitives';
 import { apiClient } from '@/lib/api/ApiClient';
 
-const BLOCK_STRIP: Record<string, string> = {
-  lime: 'bg-[var(--block-lime)]',
-  lilac: 'bg-[var(--block-lilac)]',
-  cream: 'bg-[var(--block-cream)]',
-  mint: 'bg-[var(--block-mint)]',
-  pink: 'bg-[var(--block-pink)]',
-  coral: 'bg-[var(--block-coral)]',
-};
-
 export default function StudentCoursesPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['courses', 'student'],
@@ -56,18 +47,19 @@ export default function StudentCoursesPage() {
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((c) => (
-            <Card key={c.id} className="overflow-hidden p-0 flex flex-col">
-              <div className={`h-3 w-full ${BLOCK_STRIP[c.colorBlock ?? 'lime'] ?? 'bg-[var(--block-lime)]'}`} />
-              <div className="p-6 flex flex-1 flex-col justify-between space-y-4">
-                <div>
-                  <p className="font-eyebrow">{c.code} · {c.credits} Credits</p>
-                  <h3 className="mt-2 text-[20px] font-[540]">{c.name}</h3>
-                  <p className="mt-1 text-[14px] opacity-75">{c.instructorName}</p>
-                </div>
-                <Link href={`/student/courses/${c.id}`}>
-                  <Button className="w-full">Open course</Button>
-                </Link>
+            <Card
+              key={c.id}
+              color={(c.colorBlock as 'lime' | 'lilac' | 'cream' | 'mint' | 'pink' | 'coral') ?? 'lime'}
+              className="p-6 flex flex-col justify-between space-y-4"
+            >
+              <div>
+                <p className="font-eyebrow">{c.code} · {c.credits} Credits</p>
+                <h3 className="mt-2 text-[20px] font-[540]">{c.name}</h3>
+                <p className="mt-1 text-[14px] opacity-80">{c.instructorName}</p>
               </div>
+              <Link href={`/student/courses/${c.id}`}>
+                <Button className="w-full">Open course</Button>
+              </Link>
             </Card>
           ))}
         </div>

@@ -52,20 +52,20 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <ColorBlock color="navy">
-        <p className="font-eyebrow mb-2 text-white/75">Administration</p>
-        <h1 className="display-page text-white">Campus control center.</h1>
-        <p className="mt-3 max-w-2xl text-[18px] font-[330] text-white/85">
+      <ColorBlock color="cream">
+        <p className="font-eyebrow mb-2">Administration</p>
+        <h1 className="display-page">Campus control center.</h1>
+        <p className="mt-3 max-w-2xl text-[18px] font-[330]">
           Manage users, academic structures, fee billing, and compliance from one workspace.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/admin/approvals">
-            <Button className="bg-white text-black">
+            <Button>
               Review approvals ({data?.counts.pendingApprovals ?? 0})
             </Button>
           </Link>
           <Link href="/admin/reports">
-            <Button variant="secondary" className="bg-transparent text-white border-white/30">
+            <Button variant="secondary">
               View reports
             </Button>
           </Link>
@@ -73,10 +73,11 @@ export default function AdminDashboardPage() {
       </ColorBlock>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Active Students" value={data?.counts.students ?? 0} />
-        <StatCard label="Instructors" value={data?.counts.instructors ?? 0} />
-        <StatCard label="Courses" value={data?.counts.courses ?? 0} />
+        <StatCard color="lime" label="Active Students" value={data?.counts.students ?? 0} />
+        <StatCard color="lilac" label="Instructors" value={data?.counts.instructors ?? 0} />
+        <StatCard color="mint" label="Courses" value={data?.counts.courses ?? 0} />
         <StatCard
+          color="coral"
           label="Below 75% Attendance"
           value={`${data?.attendanceHealth.belowThresholdPercent ?? 0}%`}
           hint={`${data?.attendanceHealth.belowThresholdCount ?? 0} of ${data?.attendanceHealth.trackedStudents ?? 0} students`}
@@ -84,7 +85,7 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="space-y-4">
+        <Card color="lilac" className="space-y-4">
           <PageHeader eyebrow="Finance" title="Fee collection by department (₹)" />
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -103,7 +104,7 @@ export default function AdminDashboardPage() {
           </div>
         </Card>
 
-        <Card className="space-y-4">
+        <Card color="mint" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="headline-section">Recent audit log</h2>
             <Link href="/admin/audit" className="text-[14px] font-medium underline">

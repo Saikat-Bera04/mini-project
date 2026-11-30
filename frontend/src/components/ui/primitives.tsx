@@ -15,7 +15,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
       primary:
-        'rounded-[50px] bg-[var(--primary)] text-[var(--on-primary)] min-h-[44px] px-5 py-2.5 text-[15px] tracking-[-0.1px]',
+        'rounded-[50px] bg-black text-white dark:bg-white dark:text-black min-h-[44px] px-5 py-2.5 text-[15px] tracking-[-0.1px]',
       secondary:
         'rounded-[50px] bg-[var(--canvas)] text-[var(--ink)] border border-[var(--hairline)] min-h-[44px] px-5 py-2 text-[15px] tracking-[-0.1px] hover:bg-[var(--surface-soft)]',
       ghost:
@@ -100,7 +100,7 @@ const CARD_COLORS = {
 
 export function Card({
   className,
-  color = 'canvas',
+  color = 'cream',
   children,
 }: {
   className?: string;

@@ -144,7 +144,7 @@ export function QuizRunner({
                     className={cn(
                       'w-full rounded-[12px] border px-4 py-3 text-left text-[15px] transition-colors cursor-pointer',
                       selected
-                        ? 'border-[var(--ink)] bg-[var(--primary)] text-[var(--on-primary)]'
+                        ? 'border-black bg-black text-white dark:border-white dark:bg-white dark:text-black'
                         : 'border-[var(--hairline)] bg-[var(--canvas)] hover:bg-[var(--surface-soft)]',
                     )}
                   >

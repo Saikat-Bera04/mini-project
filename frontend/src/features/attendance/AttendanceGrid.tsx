@@ -148,7 +148,7 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
                         className={cn(
                           'rounded-[50px] px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer',
                           active
-                            ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                            ? 'bg-black text-white dark:bg-white dark:text-black'
                             : 'hover:bg-[var(--surface-soft)]',
                         )}
                       >

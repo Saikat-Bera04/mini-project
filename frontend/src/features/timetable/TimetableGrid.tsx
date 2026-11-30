@@ -16,12 +16,14 @@ export function TimetableGrid({ slots }: { slots: TimetableSlotDto[] }) {
     );
   }
 
+  const dayPalette = ['cream', 'lime', 'lilac', 'cream', 'mint', 'pink', 'coral'] as const;
+
   return (
     <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
       {[1, 2, 3, 4, 5, 6].map((day) => {
         const daySlots = slots.filter((s) => s.dayOfWeek === day);
         return (
-          <Card key={day} className="p-4 space-y-3">
+          <Card key={day} color={dayPalette[day]} className="p-4 space-y-3">
             <p className="font-eyebrow">{DAYS[day]}</p>
             {daySlots.length === 0 ? (
               <p className="text-[13px] opacity-60">No classes</p>

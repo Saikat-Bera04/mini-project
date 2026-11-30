@@ -83,7 +83,7 @@ export default function StudentProfilePage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="space-y-4">
+        <Card color="lilac" className="space-y-4">
           <h2 className="text-[18px] font-[540]">Academic Details (Read-only)</h2>
           <div className="space-y-2 text-[14px]">
             <p>
