@@ -1,0 +1,167 @@
+'use client';
+
+import type { AttendanceStatus } from '@portal/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Button, Card, Input } from '@/components/ui/primitives';
+import { apiClient, ApiError } from '@/lib/api/ApiClient';
+import { cn } from '@/lib/utils';
+
+interface RosterRow {
+  studentId: string;
+  studentName: string;
+  rollNumber: string | null;
+  status: AttendanceStatus;
+  marked: boolean;
+}
+
+export function AttendanceGrid({ courseId }: { courseId: string }) {
+  const queryClient = useQueryClient();
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({});
+  const [focusedRow, setFocusedRow] = useState<number>(0);
+
+  const { data: roster = [], isLoading } = useQuery({
+    queryKey: ['attendance', courseId, date],
+    queryFn: () => apiClient.get<RosterRow[]>(`/api/attendance/courses/${courseId}/${date}`),
+  });
+
+  useEffect(() => {
+    const next: Record<string, AttendanceStatus> = {};
+    for (const row of roster) {
+      next[row.studentId] = row.status;
+    }
+    setStatuses(next);
+  }, [roster]);
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      apiClient.put<{ saved: number }>(`/api/attendance/courses/${courseId}/${date}`, {
+        records: roster.map((r) => ({
+          studentId: r.studentId,
+          status: statuses[r.studentId] ?? 'PRESENT',
+        })),
+      }),
+    onSuccess: (res) => {
+      toast.success(`Saved attendance for ${res.saved} students`);
+      queryClient.invalidateQueries({ queryKey: ['attendance', courseId, date] });
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : 'Failed to save attendance');
+    },
+  });
+
+  const handleKeyDown = (e: React.KeyboardEvent, idx: number, studentId: string) => {
+    const key = e.key.toUpperCase();
+    if (key === 'P') {
+      e.preventDefault();
+      setStatuses((s) => ({ ...s, [studentId]: 'PRESENT' }));
+    } else if (key === 'A') {
+      e.preventDefault();
+      setStatuses((s) => ({ ...s, [studentId]: 'ABSENT' }));
+    } else if (key === 'L') {
+      e.preventDefault();
+      setStatuses((s) => ({ ...s, [studentId]: 'LATE' }));
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFocusedRow(Math.min(roster.length - 1, idx + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFocusedRow(Math.max(0, idx - 1));
+    }
+  };
+
+  const markAllPresent = () => {
+    const next: Record<string, AttendanceStatus> = {};
+    for (const r of roster) next[r.studentId] = 'PRESENT';
+    setStatuses(next);
+  };
+
+  return (
+    <Card className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <label className="font-eyebrow block mb-2" htmlFor="att-date">
+            Session Date
+          </label>
+          <Input
+            id="att-date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-48"
+          />
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={markAllPresent} disabled={roster.length === 0}>
+            <Check className="h-4 w-4" />
+            Mark all present
+          </Button>
+          <Button
+            onClick={() => saveMutation.mutate()}
+            disabled={saveMutation.isPending || roster.length === 0}
+          >
+            {saveMutation.isPending ? 'Saving…' : 'Save attendance'}
+          </Button>
+        </div>
+      </div>
+
+      <p className="text-[13px] opacity-70">
+        Tip: Use keys <kbd className="font-mono">P</kbd>, <kbd className="font-mono">A</kbd>,{' '}
+        <kbd className="font-mono">L</kbd> and arrow keys on any row.
+      </p>
+
+      {isLoading ? (
+        <div className="h-40 rounded-[16px] bg-[var(--surface-soft)] animate-pulse" />
+      ) : roster.length === 0 ? (
+        <p className="py-8 text-center text-[15px]">No active students enrolled.</p>
+      ) : (
+        <div className="divide-y divide-[var(--hairline-soft)]">
+          {roster.map((row, idx) => {
+            const current = statuses[row.studentId] ?? 'PRESENT';
+            return (
+              <div
+                key={row.studentId}
+                tabIndex={0}
+                onFocus={() => setFocusedRow(idx)}
+                onKeyDown={(e) => handleKeyDown(e, idx, row.studentId)}
+                className={cn(
+                  'flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 px-2 rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/30',
+                  focusedRow === idx && 'bg-[var(--surface-soft)]',
+                )}
+              >
+                <div>
+                  <p className="text-[15px] font-[480]">{row.studentName}</p>
+                  <p className="font-eyebrow opacity-75">{row.rollNumber ?? '—'}</p>
+                </div>
+
+                <div className="inline-flex rounded-[50px] border border-[var(--hairline)] bg-[var(--canvas)] p-1 gap-1">
+                  {(['PRESENT', 'ABSENT', 'LATE'] as const).map((st) => {
+                    const active = current === st;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatuses((s) => ({ ...s, [row.studentId]: st }))}
+                        className={cn(
+                          'rounded-[50px] px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer',
+                          active
+                            ? 'bg-[var(--primary)] text-[var(--on-primary)]'
+                            : 'hover:bg-[var(--surface-soft)]',
+                        )}
+                      >
+                        {st === 'PRESENT' ? 'P' : st === 'ABSENT' ? 'A' : 'L'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}

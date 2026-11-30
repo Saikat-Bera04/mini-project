@@ -1,0 +1,25 @@
+{
+  "name": "campus-portal",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c blue,green \"npm --workspace=@portal/backend run dev\" \"npm --workspace=@portal/frontend run dev\"",
+    "build": "npm --workspace=@portal/shared run build && npm --workspace=@portal/backend run build && npm --workspace=@portal/frontend run build",
+    "lint": "npm --workspaces --if-present run lint",
+    "typecheck": "npm --workspace=@portal/shared run typecheck && npm --workspace=@portal/backend run typecheck && npm --workspace=@portal/frontend run typecheck",
+    "test": "npm --workspace=@portal/shared run test && npm --workspace=@portal/backend run test",
+    "db:migrate": "npm --workspace=@portal/backend run db:migrate",
+    "db:seed": "npm --workspace=@portal/backend run db:seed",
+    "db:reset": "npm --workspace=@portal/backend run db:reset"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,21 @@
+'use client';
+
+import type { TimetableSlotDto } from '@portal/shared';
+import { useQuery } from '@tanstack/react-query';
+import { PageHeader } from '@/components/app/AppPrimitives';
+import { TimetableGrid } from '@/features/timetable/TimetableGrid';
+import { apiClient } from '@/lib/api/ApiClient';
+
+export default function InstructorTimetablePage() {
+  const { data = [] } = useQuery({
+    queryKey: ['timetable'],
+    queryFn: () => apiClient.get<TimetableSlotDto[]>('/api/timetable'),
+  });
+
+  return (
+    <div className="space-y-8">
+      <PageHeader eyebrow="Schedule" title="Teaching timetable" />
+      <TimetableGrid slots={data} />
+    </div>
+  );
+}

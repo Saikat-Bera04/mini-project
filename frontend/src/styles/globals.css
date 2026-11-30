@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens from docs/DESIGN.md, adapted for the Campus Portal app UI (§10).
+ * Added --danger (#c0262d) for form errors and failed toasts (documented gap in DESIGN.md).
+ */
+:root {
+  --canvas: #ffffff;
+  --ink: #000000;
+  --primary: #000000;
+  --on-primary: #ffffff;
+  --inverse-canvas: #000000;
+  --inverse-ink: #ffffff;
+  --on-inverse-soft: rgba(255, 255, 255, 0.16);
+  --hairline: #e6e6e6;
+  --hairline-soft: #f1f1f1;
+  --surface-soft: #f7f7f5;
+
+  --block-lime: #dceeb1;
+  --block-lilac: #c5b0f4;
+  --block-cream: #f4ecd6;
+  --block-pink: #efd4d4;
+  --block-mint: #c8e6cd;
+  --block-coral: #f3c9b6;
+  --block-navy: #1f1d3d;
+  --accent-magenta: #ff3d8b;
+  --semantic-success: #1ea64a;
+  --danger: #c0262d;
+
+  /* shadcn/ui semantic mapping */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --muted: var(--surface-soft);
+  --border: var(--hairline);
+
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 50px;
+}
+
+.dark {
+  --canvas: #0a0a0a;
+  --ink: #ffffff;
+  --primary: #ffffff;
+  --on-primary: #000000;
+  --inverse-canvas: #ffffff;
+  --inverse-ink: #000000;
+  --hairline: #262626;
+  --hairline-soft: #1c1c1c;
+  --surface-soft: #161616;
+
+  --block-lime: rgba(220, 238, 177, 0.18);
+  --block-lilac: rgba(197, 176, 244, 0.18);
+  --block-cream: rgba(244, 236, 214, 0.18);
+  --block-pink: rgba(239, 212, 212, 0.18);
+  --block-mint: rgba(200, 230, 205, 0.18);
+  --block-coral: rgba(243, 201, 182, 0.18);
+  --block-navy: #1f1d3d;
+  --danger: #ef4444;
+
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --muted: var(--surface-soft);
+  --border: var(--hairline);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
+  --color-surface-soft: var(--surface-soft);
+  --color-danger: var(--danger);
+  --color-success: var(--semantic-success);
+}
+
+@layer base {
+  html {
+    font-feature-settings: "kern" 1;
+  }
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-weight: 330;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.display-page {
+  font-size: 40px;
+  font-weight: 340;
+  line-height: 1.1;
+  letter-spacing: -0.96px;
+}
+
+.headline-section {
+  font-size: 26px;
+  font-weight: 540;
+  line-height: 1.35;
+  letter-spacing: -0.26px;
+}
