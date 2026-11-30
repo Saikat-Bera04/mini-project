@@ -87,17 +87,31 @@ export const Textarea = React.forwardRef<
 ));
 Textarea.displayName = 'Textarea';
 
+const CARD_COLORS = {
+  canvas: 'bg-[var(--canvas)] text-[var(--ink)]',
+  soft: 'bg-[var(--surface-soft)] text-[var(--ink)]',
+  lime: 'bg-[var(--block-lime)] text-[var(--ink)]',
+  lilac: 'bg-[var(--block-lilac)] text-[var(--ink)]',
+  cream: 'bg-[var(--block-cream)] text-[var(--ink)]',
+  mint: 'bg-[var(--block-mint)] text-[var(--ink)]',
+  pink: 'bg-[var(--block-pink)] text-[var(--ink)]',
+  coral: 'bg-[var(--block-coral)] text-[var(--ink)]',
+} as const;
+
 export function Card({
   className,
+  color = 'canvas',
   children,
 }: {
   className?: string;
+  color?: keyof typeof CARD_COLORS;
   children: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
-        'rounded-[24px] border border-[var(--hairline)] bg-[var(--canvas)] p-6',
+        'rounded-[24px] border border-[var(--hairline)] p-6',
+        CARD_COLORS[color],
         className,
       )}
     >

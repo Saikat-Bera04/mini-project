@@ -19,7 +19,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem={false}
+      storageKey="campus-portal-theme"
+    >
       <QueryClientProvider client={queryClient}>
         {children}
         <Toaster position="bottom-right" richColors />
