@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { FileDropzone } from '@/components/app/FileDropzone';
 import { Button, Card, Input } from '@/components/ui/primitives';
 import { apiClient, ApiError } from '@/lib/api/ApiClient';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,7 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [statuses, setStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [focusedRow, setFocusedRow] = useState<number>(0);
+  const [sheetFile, setSheetFile] = useState<File | null>(null);
 
   const { data: roster = [], isLoading } = useQuery({
     queryKey: ['attendance', courseId, date],
@@ -53,6 +55,27 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
     },
   });
 
+  const importMutation = useMutation({
+    mutationFn: async () => {
+      if (!sheetFile) throw new Error('Select an Excel or CSV file first');
+      const form = new FormData();
+      form.append('file', sheetFile);
+      return apiClient.post<{ saved: number; skipped: number; errors: string[] }>(
+        `/api/attendance/courses/${courseId}/${date}/import`,
+        form,
+      );
+    },
+    onSuccess: (res) => {
+      toast.success(`Imported attendance for ${res.saved} students (${res.skipped} skipped)`);
+      if (res.errors.length > 0) {
+        toast.warning(res.errors[0]);
+      }
+      setSheetFile(null);
+      queryClient.invalidateQueries({ queryKey: ['attendance', courseId, date] });
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : (err as Error).message),
+  });
+
   const handleKeyDown = (e: React.KeyboardEvent, idx: number, studentId: string) => {
     const key = e.key.toUpperCase();
     if (key === 'P') {
@@ -80,7 +103,47 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
   };
 
   return (
-    <Card className="space-y-5">
+    <div className="space-y-6">
+      <Card color="mint" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[18px] font-[540]">Import Attendance (Excel / CSV)</h3>
+            <p className="text-[13px] opacity-80">
+              Columns: <code className="font-mono">rollNumber, status</code> (P / A / L or PRESENT / ABSENT / LATE)
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              const csv = 'rollNumber,status\nCS24-001,PRESENT\nCS24-002,LATE\nCS24-003,ABSENT\n';
+              const blob = new Blob([csv], { type: 'text/csv' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'attendance-template.csv';
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            Download template
+          </Button>
+        </div>
+        <FileDropzone
+          accept=".xlsx,.xls,.csv"
+          maxMb={5}
+          file={sheetFile}
+          onFileSelect={setSheetFile}
+          label="Drop Excel (.xlsx/.xls) or CSV attendance sheet"
+        />
+        {sheetFile && (
+          <Button onClick={() => importMutation.mutate()} disabled={importMutation.isPending}>
+            {importMutation.isPending ? 'Importing…' : `Import attendance for ${date}`}
+          </Button>
+        )}
+      </Card>
+
+      <Card className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <label className="font-eyebrow block mb-2" htmlFor="att-date">
@@ -162,6 +225,7 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
           })}
         </div>
       )}
-    </Card>
+      </Card>
+    </div>
   );
 }

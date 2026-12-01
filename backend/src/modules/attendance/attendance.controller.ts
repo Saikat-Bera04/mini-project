@@ -27,6 +27,17 @@ export class AttendanceController extends BaseController {
     this.ok(res, result);
   });
 
+  importDay = this.handle(async (req: Request, res: Response) => {
+    const result = await this.service.importDayFromSpreadsheet(
+      req.user!,
+      this.param(req, 'courseId'),
+      this.param(req, 'date'),
+      req.file?.buffer ?? Buffer.alloc(0),
+      req.ip ?? null,
+    );
+    this.ok(res, result);
+  });
+
   mySummary = this.handle(async (req: Request, res: Response) => {
     const summary = await this.service.getStudentSummary(req.user!.id);
     this.ok(res, summary);

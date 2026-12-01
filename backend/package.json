@@ -12,10 +12,13 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma migrate reset --force"
+    "db:reset": "prisma migrate reset --force",
+    "db:import-students": "tsx prisma/import-students.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@portal/shared": "*",
+    "@prisma/adapter-neon": "^6.19.3",
     "@prisma/client": "^6.3.1",
     "bcrypt": "^5.1.1",
     "cookie-parser": "^1.4.7",
@@ -31,6 +34,8 @@
     "pdfkit": "^0.16.0",
     "pino": "^9.6.0",
     "razorpay": "^2.9.6",
+    "ws": "^8.23.1",
+    "xlsx": "^0.18.5",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -45,6 +50,7 @@
     "@types/nodemailer": "^6.4.17",
     "@types/pdfkit": "^0.13.7",
     "@types/supertest": "^6.0.2",
+    "@types/ws": "^8.18.2",
     "eslint": "^9.19.0",
     "prisma": "^6.3.1",
     "supertest": "^7.0.0",

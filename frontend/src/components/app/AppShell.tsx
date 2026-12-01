@@ -49,6 +49,8 @@ const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Sections', href: '/admin/sections', icon: GraduationCap },
     { label: 'Courses', href: '/admin/courses', icon: BookOpen },
     { label: 'Enrollments', href: '/admin/enrollments', icon: CheckSquare },
+    { label: 'Attendance', href: '/admin/attendance', icon: CheckSquare },
+    { label: 'Marks & Grades', href: '/admin/marks', icon: FileText },
     { label: 'Timetable', href: '/admin/timetable', icon: Calendar },
     { label: 'Exams', href: '/admin/exams', icon: FileText },
     { label: 'Fees', href: '/admin/fees', icon: CreditCard },

@@ -8,6 +8,7 @@ import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { ValidationError } from '../../core/errors/AppError';
 import type { AuditLogger } from '../../infrastructure/audit/AuditLogger';
+import { SpreadsheetParser } from '../../infrastructure/files/SpreadsheetParser';
 import type { OwnershipGuard } from '../../middleware/OwnershipGuard';
 import type { AttendanceRepository } from './attendance.repository';
 
@@ -65,6 +66,69 @@ export class AttendanceService extends BaseService {
     });
 
     return { saved: records.length, date: dateStr };
+  }
+
+  async importDayFromSpreadsheet(
+    actor: { id: string; role: Role },
+    courseId: string,
+    dateStr: string,
+    buffer: Buffer,
+    ip?: string | null,
+  ) {
+    await this.ownership.assertCourseInstructor(actor.id, actor.role, courseId);
+    const date = this.parseDateOnly(dateStr);
+    const parser = new SpreadsheetParser();
+    const rows = parser.parseBuffer(buffer);
+    const { enrollments } = await this.repo.getRosterWithAttendance(courseId, date);
+
+    const studentByKey = new Map<string, string>();
+    for (const e of enrollments) {
+      studentByKey.set(e.student.email.toLowerCase(), e.studentId);
+      if (e.student.studentProfile?.rollNumber) {
+        studentByKey.set(e.student.studentProfile.rollNumber.toLowerCase(), e.studentId);
+      }
+    }
+
+    const parsedRecords: Array<{ studentId: string; status: AttendanceStatus }> = [];
+    const errors: string[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i]!;
+      const idVal = (row['rollnumber'] || row['studentid'] || row['email'] || '').toLowerCase();
+      const rawStatus = (row['status'] || row['attendance'] || '').toUpperCase();
+      const studentId = studentByKey.get(idVal);
+
+      if (!studentId) {
+        errors.push(`Row ${i + 2}: student "${idVal}" is not enrolled in this course`);
+        continue;
+      }
+
+      let status: AttendanceStatus | null = null;
+      if (rawStatus === 'P' || rawStatus === 'PRESENT') status = 'PRESENT';
+      else if (rawStatus === 'A' || rawStatus === 'ABSENT') status = 'ABSENT';
+      else if (rawStatus === 'L' || rawStatus === 'LATE') status = 'LATE';
+
+      if (!status) {
+        errors.push(`Row ${i + 2}: invalid status "${rawStatus}" (use P/A/L or PRESENT/ABSENT/LATE)`);
+        continue;
+      }
+
+      parsedRecords.push({ studentId, status });
+    }
+
+    if (parsedRecords.length > 0) {
+      await this.repo.upsertDay(courseId, date, actor.id, parsedRecords);
+      await this.auditLogger.log({
+        actorId: actor.id,
+        action: 'ATTENDANCE_IMPORT',
+        entity: 'Course',
+        entityId: courseId,
+        after: { date: dateStr, saved: parsedRecords.length },
+        ip,
+      });
+    }
+
+    return { saved: parsedRecords.length, skipped: rows.length - parsedRecords.length, errors };
   }
 
   async getStudentSummary(studentId: string): Promise<AttendanceSummaryDto[]> {

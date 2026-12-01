@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/app/AppPrimitives';
+import { FileDropzone } from '@/components/app/FileDropzone';
 import { Button, Card, Input, Select } from '@/components/ui/primitives';
 import { apiClient, ApiError } from '@/lib/api/ApiClient';
 
@@ -26,6 +27,7 @@ export function GradebookGrid({ courseId }: { courseId: string }) {
   const queryClient = useQueryClient();
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>('');
   const [marksMap, setMarksMap] = useState<Record<string, string>>({});
+  const [marksSheet, setMarksSheet] = useState<File | null>(null);
 
   // New assessment state
   const [title, setTitle] = useState('');
@@ -115,6 +117,27 @@ export function GradebookGrid({ courseId }: { courseId: string }) {
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Finalize failed'),
   });
 
+  const importMarksMutation = useMutation({
+    mutationFn: async () => {
+      if (!marksSheet || !selectedAssessmentId) {
+        throw new Error('Select an assessment and an Excel/CSV file first');
+      }
+      const form = new FormData();
+      form.append('file', marksSheet);
+      return apiClient.post<{ saved: number; skipped: number; errors: string[] }>(
+        `/api/grades/assessments/${selectedAssessmentId}/import`,
+        form,
+      );
+    },
+    onSuccess: (res) => {
+      toast.success(`Imported marks for ${res.saved} students (${res.skipped} skipped)`);
+      if (res.errors.length > 0) toast.warning(res.errors[0]);
+      setMarksSheet(null);
+      queryClient.invalidateQueries({ queryKey: ['gradebook', courseId] });
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : (err as Error).message),
+  });
+
   if (isLoading) {
     return <div className="h-48 rounded-[24px] bg-[var(--surface-soft)] animate-pulse" />;
   }
@@ -154,6 +177,48 @@ export function GradebookGrid({ courseId }: { courseId: string }) {
         >
           Create assessment
         </Button>
+      </Card>
+
+      <Card color="lilac" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[18px] font-[540]">Import Marks (Excel / CSV)</h3>
+            <p className="text-[13px] opacity-80">
+              Columns: <code className="font-mono">rollNumber, marks</code> (imports into the selected assessment below)
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              const csv = 'rollNumber,marks\nCS24-001,28\nCS24-002,24\nCS24-003,26\n';
+              const blob = new Blob([csv], { type: 'text/csv' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'marks-template.csv';
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            Download template
+          </Button>
+        </div>
+        <FileDropzone
+          accept=".xlsx,.xls,.csv"
+          maxMb={5}
+          file={marksSheet}
+          onFileSelect={setMarksSheet}
+          label="Drop Excel (.xlsx/.xls) or CSV marks sheet"
+        />
+        {marksSheet && (
+          <Button
+            onClick={() => importMarksMutation.mutate()}
+            disabled={!selectedAssessmentId || importMarksMutation.isPending}
+          >
+            {importMarksMutation.isPending ? 'Importing…' : 'Import marks sheet'}
+          </Button>
+        )}
       </Card>
 
       <Card className="space-y-5">

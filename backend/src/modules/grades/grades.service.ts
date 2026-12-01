@@ -9,6 +9,7 @@ import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { NotFoundError, ValidationError } from '../../core/errors/AppError';
 import type { AuditLogger } from '../../infrastructure/audit/AuditLogger';
+import { SpreadsheetParser } from '../../infrastructure/files/SpreadsheetParser';
 import type { PdfService } from '../../infrastructure/pdf/PdfService';
 import type { OwnershipGuard } from '../../middleware/OwnershipGuard';
 import { GradeMapper } from './grades.mapper';
@@ -110,6 +111,71 @@ export class GradeService extends BaseService {
     });
 
     return { saved: entries.length };
+  }
+
+  async importMarksFromSpreadsheet(
+    actor: { id: string; role: Role },
+    assessmentId: string,
+    buffer: Buffer,
+    ip?: string | null,
+  ) {
+    const assessment = await this.repo.findAssessment(assessmentId);
+    if (!assessment) throw new NotFoundError('Assessment not found');
+    await this.ownership.assertCourseInstructor(actor.id, actor.role, assessment.courseId);
+
+    const parser = new SpreadsheetParser();
+    const rows = parser.parseBuffer(buffer);
+    const data = await this.repo.getCourseGradebookData(assessment.courseId);
+
+    const studentByKey = new Map<string, string>();
+    for (const e of data.enrollments) {
+      studentByKey.set(e.student.email.toLowerCase(), e.studentId);
+      if (e.student.studentProfile?.rollNumber) {
+        studentByKey.set(e.student.studentProfile.rollNumber.toLowerCase(), e.studentId);
+      }
+    }
+
+    const entries: Array<{ studentId: string; marks: number }> = [];
+    const errors: string[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i]!;
+      const idVal = (row['rollnumber'] || row['studentid'] || row['email'] || '').toLowerCase();
+      const rawMarks = row['marks'] ?? row['score'] ?? '';
+      const studentId = studentByKey.get(idVal);
+
+      if (!studentId) {
+        errors.push(`Row ${i + 2}: student "${idVal}" is not enrolled in this course`);
+        continue;
+      }
+
+      const marks = Number(rawMarks);
+      if (rawMarks === '' || Number.isNaN(marks) || marks < 0 || marks > assessment.maxMarks) {
+        errors.push(`Row ${i + 2}: invalid marks "${rawMarks}" (must be 0..${assessment.maxMarks})`);
+        continue;
+      }
+
+      entries.push({ studentId, marks });
+    }
+
+    if (entries.length > 0) {
+      await this.repo.upsertAssessmentMarks(
+        assessment.courseId,
+        assessment.id,
+        assessment.maxMarks,
+        entries,
+      );
+      await this.auditLogger.log({
+        actorId: actor.id,
+        action: 'GRADES_IMPORT',
+        entity: 'Assessment',
+        entityId: assessmentId,
+        after: { saved: entries.length },
+        ip,
+      });
+    }
+
+    return { saved: entries.length, skipped: rows.length - entries.length, errors };
   }
 
   async releaseGrades(

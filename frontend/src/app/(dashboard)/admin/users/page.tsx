@@ -11,6 +11,7 @@ import {
   StatusBadge,
   type ColumnDef,
 } from '@/components/app/AppPrimitives';
+import { FileDropzone } from '@/components/app/FileDropzone';
 import { Button, Card, Input, Select, Textarea } from '@/components/ui/primitives';
 import { apiClient, ApiError } from '@/lib/api/ApiClient';
 
@@ -18,6 +19,8 @@ export default function AdminUsersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [roleFilter, setRoleFilter] = useState<'' | 'STUDENT' | 'INSTRUCTOR' | 'ADMIN'>('');
+  const [sectionFilter, setSectionFilter] = useState('');
   const [suspendTarget, setSuspendTarget] = useState<UserDto | null>(null);
 
   // Create user form
@@ -29,15 +32,21 @@ export default function AdminUsersPage() {
   const [sectionId, setSectionId] = useState('');
   const [rollNumber, setRollNumber] = useState('');
 
-  // CSV import
+  // CSV / Excel import
   const [csvText, setCsvText] = useState('');
+  const [userSheet, setUserSheet] = useState<File | null>(null);
 
   const { data: usersRes } = useQuery({
-    queryKey: ['users', search, page],
-    queryFn: () =>
-      apiClient.get<{ data: UserDto[]; meta: { total: number; page: number; pageSize: number } }>(
-        `/api/users?page=${page}&pageSize=20&search=${encodeURIComponent(search)}`,
-      ),
+    queryKey: ['users', search, page, roleFilter, sectionFilter],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), pageSize: '20', search });
+      if (roleFilter) params.set('role', roleFilter);
+      if (sectionFilter) params.set('sectionId', sectionFilter);
+      return apiClient.get<{
+        data: UserDto[];
+        meta: { total: number; page: number; pageSize: number };
+      }>(`/api/users?${params.toString()}`);
+    },
   });
 
   const { data: depts } = useQuery({
@@ -97,10 +106,29 @@ export default function AdminUsersPage() {
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Import failed'),
   });
 
+  const importFileMutation = useMutation({
+    mutationFn: async () => {
+      if (!userSheet) throw new Error('Select an Excel or CSV file first');
+      const form = new FormData();
+      form.append('file', userSheet);
+      return apiClient.post<{ created: number; skipped: number; errors: string[] }>(
+        '/api/users/import-file',
+        form,
+      );
+    },
+    onSuccess: (res) => {
+      toast.success(`Imported ${res.created} users (${res.skipped} skipped)`);
+      if (res.errors.length > 0) toast.warning(res.errors[0]);
+      setUserSheet(null);
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : (err as Error).message),
+  });
+
   const columns: ColumnDef<UserDto>[] = [
     {
       key: 'name',
-      header: 'User',
+      header: 'Name',
       render: (u) => (
         <div>
           <p className="font-[480]">{u.name}</p>
@@ -108,12 +136,29 @@ export default function AdminUsersPage() {
         </div>
       ),
     },
-    { key: 'role', header: 'Role', render: (u) => <span className="font-eyebrow">{u.role}</span> },
     {
-      key: 'id',
-      header: 'Roll / Dept',
-      render: (u) => u.studentProfile?.rollNumber ?? u.departmentName ?? '—',
+      key: 'rollNumber',
+      header: 'Roll No.',
+      render: (u) => (
+        <span className="font-mono text-[13px]">{u.studentProfile?.rollNumber ?? '—'}</span>
+      ),
     },
+    {
+      key: 'section',
+      header: 'Section',
+      render: (u) =>
+        u.studentProfile ? (
+          <div>
+            <p className="font-[480]">{u.studentProfile.sectionName ?? '—'}</p>
+            <p className="text-[12px] opacity-70">
+              {[u.departmentName, `Sem ${u.studentProfile.semester}`].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+        ) : (
+          <span className="opacity-70">{u.departmentName ?? '—'}</span>
+        ),
+    },
+    { key: 'role', header: 'Role', render: (u) => <span className="font-eyebrow">{u.role}</span> },
     { key: 'status', header: 'Status', render: (u) => <StatusBadge status={u.status} /> },
     {
       key: 'actions',
@@ -189,10 +234,49 @@ export default function AdminUsersPage() {
           </Button>
         </Card>
 
-        <Card className="space-y-4">
-          <h3 className="text-[18px] font-[540]">Bulk CSV Import</h3>
+        <Card color="lilac" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[18px] font-[540]">Bulk Excel / CSV Import</h3>
+              <p className="text-[12px] opacity-80">
+                Columns: <code className="font-mono">name, email, role, department, section, rollNumber, semester, password</code>
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const csv =
+                  'name,email,role,department,section,rollNumber,semester,password\nKiran Rao,kiran@campus.test,STUDENT,CS,CS-A,CS24-091,3,Password@123\n';
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'students-template.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Template
+            </Button>
+          </div>
+          <FileDropzone
+            accept=".xlsx,.xls,.csv"
+            maxMb={5}
+            file={userSheet}
+            onFileSelect={setUserSheet}
+            label="Drop Excel (.xlsx/.xls) or CSV student sheet"
+          />
+          {userSheet && (
+            <Button
+              onClick={() => importFileMutation.mutate()}
+              disabled={importFileMutation.isPending}
+            >
+              {importFileMutation.isPending ? 'Importing…' : 'Upload & import sheet'}
+            </Button>
+          )}
           <Textarea
-            placeholder="name,email,role,password&#10;Rohan Nair,rohan@campus.test,INSTRUCTOR,Password@123"
+            placeholder="Or paste CSV:&#10;name,email,role,password&#10;Rohan Nair,rohan@campus.test,INSTRUCTOR,Password@123"
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
           />
@@ -201,9 +285,48 @@ export default function AdminUsersPage() {
             onClick={() => importMutation.mutate()}
             disabled={!csvText.trim() || importMutation.isPending}
           >
-            Import CSV
+            Import pasted CSV
           </Button>
         </Card>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Select
+          aria-label="Filter by role"
+          className="w-auto"
+          value={roleFilter}
+          onChange={(e) => {
+            setRoleFilter(e.target.value as typeof roleFilter);
+            setPage(1);
+          }}
+        >
+          <option value="">All roles</option>
+          <option value="STUDENT">Students</option>
+          <option value="INSTRUCTOR">Instructors</option>
+          <option value="ADMIN">Admins</option>
+        </Select>
+        <Select
+          aria-label="Filter by section"
+          className="w-auto"
+          value={sectionFilter}
+          onChange={(e) => {
+            setSectionFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">All sections</option>
+          {[...(secs?.data ?? [])]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+                {s.departmentName ? ` · ${s.departmentName}` : ''}
+              </option>
+            ))}
+        </Select>
+        <span className="text-[13px] opacity-70">
+          {usersRes?.meta.total ?? 0} {roleFilter === 'STUDENT' || sectionFilter ? 'students' : 'users'}
+        </span>
       </div>
 
       <DataTable

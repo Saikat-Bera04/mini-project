@@ -32,6 +32,16 @@ export class GradeController extends BaseController {
     this.ok(res, data);
   });
 
+  importMarks = this.handle(async (req: Request, res: Response) => {
+    const data = await this.service.importMarksFromSpreadsheet(
+      req.user!,
+      this.param(req, 'assessmentId'),
+      req.file?.buffer ?? Buffer.alloc(0),
+      req.ip ?? null,
+    );
+    this.ok(res, data);
+  });
+
   release = this.handle(async (req: Request, res: Response) => {
     const data = await this.service.releaseGrades(
       req.user!,

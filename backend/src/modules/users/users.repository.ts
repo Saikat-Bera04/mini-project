@@ -6,12 +6,13 @@ import type { AuditWithActor, FullUser } from './users.mapper';
 export class UserRepository extends BaseRepository {
   async list(
     pagination: Pagination,
-    filters: { role?: Role; status?: UserStatus; departmentId?: string },
+    filters: { role?: Role; status?: UserStatus; departmentId?: string; sectionId?: string },
   ): Promise<{ items: FullUser[]; total: number }> {
     const where: Prisma.UserWhereInput = {
       ...(filters.role ? { role: filters.role } : {}),
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.departmentId ? { departmentId: filters.departmentId } : {}),
+      ...(filters.sectionId ? { studentProfile: { sectionId: filters.sectionId } } : {}),
       ...(pagination.search
         ? {
             OR: [
@@ -34,7 +35,12 @@ export class UserRepository extends BaseRepository {
           department: true,
           studentProfile: { include: { section: true } },
         },
-        ...this.buildPaginationArgs(pagination, ['name', 'email', 'role', 'status', 'createdAt']),
+        skip: pagination.skip,
+        take: pagination.take,
+        // Explicit ?sort= wins; otherwise staff first, then students in roll-number order
+        orderBy: pagination.sort
+          ? pagination.toOrderBy(['name', 'email', 'role', 'status', 'createdAt'])
+          : [{ role: 'asc' }, { studentProfile: { rollNumber: 'asc' } }, { name: 'asc' }],
       }),
       this.prisma.user.count({ where }),
     ]);
@@ -165,5 +171,13 @@ export class UserRepository extends BaseRepository {
     ]);
 
     return { items, total };
+  }
+
+  async getLookupMaps() {
+    const [departments, sections] = await Promise.all([
+      this.prisma.department.findMany(),
+      this.prisma.section.findMany(),
+    ]);
+    return { departments, sections };
   }
 }

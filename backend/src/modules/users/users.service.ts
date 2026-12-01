@@ -5,6 +5,7 @@ import type { IClock } from '../../core/Clock';
 import { ConflictError, NotFoundError, ValidationError } from '../../core/errors/AppError';
 import { Pagination } from '../../core/Pagination';
 import type { AuditLogger } from '../../infrastructure/audit/AuditLogger';
+import { SpreadsheetParser } from '../../infrastructure/files/SpreadsheetParser';
 import type { PasswordHasher } from '../../infrastructure/security/PasswordHasher';
 import { UserMapper } from './users.mapper';
 import type { UserRepository } from './users.repository';
@@ -24,7 +25,7 @@ export class UserService extends BaseService {
 
   async list(
     pagination: Pagination,
-    filters: { role?: Role; status?: UserStatus; departmentId?: string },
+    filters: { role?: Role; status?: UserStatus; departmentId?: string; sectionId?: string },
   ): Promise<{ items: UserDto[]; total: number }> {
     const { items, total } = await this.repo.list(pagination, filters);
     return { items: items.map((u) => this.mapper.toDto(u)), total };
@@ -285,6 +286,96 @@ export class UserService extends BaseService {
     await this.auditLogger.log({
       actorId,
       action: 'USER_CSV_IMPORT',
+      entity: 'User',
+      entityId: 'bulk',
+      after: { created, skipped },
+      ip,
+    });
+
+    return { created, skipped, errors };
+  }
+
+  async importSpreadsheet(
+    actorId: string,
+    buffer: Buffer,
+    ip?: string | null,
+  ): Promise<{ created: number; skipped: number; errors: string[] }> {
+    const parser = new SpreadsheetParser();
+    const rows = parser.parseBuffer(buffer);
+    const { departments, sections } = await this.repo.getLookupMaps();
+
+    const deptByKey = new Map<string, string>();
+    for (const d of departments) {
+      deptByKey.set(d.id, d.id);
+      deptByKey.set(d.code.toLowerCase(), d.id);
+      deptByKey.set(d.name.toLowerCase(), d.id);
+    }
+
+    const secByKey = new Map<string, string>();
+    for (const s of sections) {
+      secByKey.set(s.id, s.id);
+      secByKey.set(s.name.toLowerCase(), s.id);
+    }
+
+    let created = 0;
+    let skipped = 0;
+    const errors: string[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i]!;
+      const name = row['name'];
+      const email = row['email'];
+      const role = (row['role']?.toUpperCase() || 'STUDENT') as Role;
+      const password = row['password'] || 'Password@123';
+
+      if (!name || !email) {
+        errors.push(`Row ${i + 2}: missing name or email`);
+        skipped++;
+        continue;
+      }
+
+      const existing = await this.repo.findByEmail(email);
+      if (existing) {
+        skipped++;
+        continue;
+      }
+
+      const deptRaw = row['departmentid'] || row['departmentcode'] || row['department'] || '';
+      const departmentId = deptByKey.get(deptRaw.toLowerCase()) ?? null;
+      const secRaw = row['sectionid'] || row['section'] || '';
+      const sectionId = secByKey.get(secRaw.toLowerCase());
+      const rollNumber = row['rollnumber'] || row['studentid'];
+
+      try {
+        const hash = await this.passwordHasher.hash(password);
+        await this.repo.createUser({
+          name,
+          email,
+          passwordHash: hash,
+          role: role === 'ADMIN' || role === 'INSTRUCTOR' ? role : 'STUDENT',
+          status: 'ACTIVE',
+          departmentId,
+          ...(role === 'STUDENT' && rollNumber && sectionId
+            ? {
+                studentProfile: {
+                  rollNumber,
+                  sectionId,
+                  semester: Number(row['semester']) || 1,
+                  batchYear: Number(row['batchyear']) || this.clock.now().getUTCFullYear(),
+                },
+              }
+            : {}),
+        });
+        created++;
+      } catch (err) {
+        errors.push(`Row ${i + 2}: ${(err as Error).message}`);
+        skipped++;
+      }
+    }
+
+    await this.auditLogger.log({
+      actorId,
+      action: 'USER_SPREADSHEET_IMPORT',
       entity: 'User',
       entityId: 'bulk',
       after: { created, skipped },

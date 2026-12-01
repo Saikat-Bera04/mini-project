@@ -16,7 +16,13 @@ export class UserController extends BaseController {
       typeof req.query.status === 'string' ? (req.query.status as UserStatus) : undefined;
     const departmentId =
       typeof req.query.departmentId === 'string' ? req.query.departmentId : undefined;
-    const { items, total } = await this.service.list(pagination, { role, status, departmentId });
+    const sectionId = typeof req.query.sectionId === 'string' ? req.query.sectionId : undefined;
+    const { items, total } = await this.service.list(pagination, {
+      role,
+      status,
+      departmentId,
+      sectionId,
+    });
     this.paginated(res, items, total, pagination);
   });
 
@@ -63,6 +69,15 @@ export class UserController extends BaseController {
   importCsv = this.handle(async (req: Request, res: Response) => {
     const csv = typeof req.body?.csv === 'string' ? req.body.csv : '';
     const result = await this.service.importCsv(req.user!.id, csv, req.ip ?? null);
+    this.ok(res, result);
+  });
+
+  importFile = this.handle(async (req: Request, res: Response) => {
+    const result = await this.service.importSpreadsheet(
+      req.user!.id,
+      req.file?.buffer ?? Buffer.alloc(0),
+      req.ip ?? null,
+    );
     this.ok(res, result);
   });
 

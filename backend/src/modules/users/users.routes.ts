@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 import {
   adminResetPasswordSchema,
   createUserSchema,
@@ -12,6 +13,11 @@ import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RoleGuard } from '../../middleware/RoleGuard';
 import type { ValidationMiddleware } from '../../middleware/ValidationMiddleware';
 import type { UserController } from './users.controller';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 export class UserRouter extends BaseRouter {
   constructor(
@@ -45,6 +51,13 @@ export class UserRouter extends BaseRouter {
       ...adminOnly,
       this.validator.validate({ body: z.object({ csv: z.string().min(1) }) }),
       this.controller.importCsv,
+    );
+
+    this.post(
+      '/import-file',
+      ...adminOnly,
+      upload.single('file'),
+      this.controller.importFile,
     );
 
     this.get('/:id', ...adminOnly, this.controller.getById);

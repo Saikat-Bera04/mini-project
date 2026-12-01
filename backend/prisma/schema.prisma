@@ -176,6 +176,41 @@ model StudentProfile {
   guardianName     String?
   guardianPhone    String?
   guardianRelation String?
+
+  // Extended admission / personal details (from institute student records)
+  registrationNumber     String?
+  collegeEnrollmentNo    String?
+  universityEnrollmentNo String?
+  firstName              String?
+  middleName             String?
+  lastName               String?
+  gender                 String?
+  bloodGroup             String?
+  category               String?
+  labGroup               String?
+  unit                   String?
+  programmeLevel         String?
+  programmeName          String?
+  session                String?
+  academicStartDate      DateTime?
+  academicEndDate        DateTime?
+  fatherName             String?
+  fatherOccupation       String?
+  motherName             String?
+  motherOccupation       String?
+  addressLine1           String?
+  addressLine2           String?
+  district               String?
+  pinCode                String?
+  entranceName           String?
+  entranceRank           Int?
+  entranceRollNumber     String?
+  lateralEntry           Boolean?
+  managementQuota        Boolean?
+  lastQualification      String?
+  previousInstitute      String?
+  passingYear            Int?
+
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

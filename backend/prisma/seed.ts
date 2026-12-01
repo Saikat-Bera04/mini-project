@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import { faker } from '@faker-js/faker';
-import { PrismaClient } from '@prisma/client';
 import { GradingPolicy, ReceiptNumberGenerator } from '@portal/shared';
+import { PrismaProvider } from '../src/infrastructure/database/PrismaProvider';
 import { PdfService } from '../src/infrastructure/pdf/PdfService';
 import { PasswordHasher } from '../src/infrastructure/security/PasswordHasher';
 import { LocalStorageProvider } from '../src/infrastructure/storage/LocalStorageProvider';
@@ -27,42 +27,42 @@ function indianName(idx: number): string {
 }
 
 async function main() {
-  const prisma = new PrismaClient();
+  const prismaProvider = new PrismaProvider();
+  const prisma = prismaProvider.client;
   const hasher = new PasswordHasher();
   const pdfService = new PdfService();
   const storage = new LocalStorageProvider(process.env.UPLOAD_DIR || './uploads');
 
   console.log('Resetting existing data...');
-  await prisma.$transaction([
-    prisma.auditLog.deleteMany(),
-    prisma.notification.deleteMany(),
-    prisma.announcement.deleteMany(),
-    prisma.payment.deleteMany(),
-    prisma.webhookEvent.deleteMany(),
-    prisma.feeInvoice.deleteMany(),
-    prisma.feeStructure.deleteMany(),
-    prisma.receiptCounter.deleteMany(),
-    prisma.examSchedule.deleteMany(),
-    prisma.timetableSlot.deleteMany(),
-    prisma.courseResult.deleteMany(),
-    prisma.grade.deleteMany(),
-    prisma.assessment.deleteMany(),
-    prisma.attendance.deleteMany(),
-    prisma.quizAttempt.deleteMany(),
-    prisma.question.deleteMany(),
-    prisma.quiz.deleteMany(),
-    prisma.submission.deleteMany(),
-    prisma.assignment.deleteMany(),
-    prisma.material.deleteMany(),
-    prisma.enrollment.deleteMany(),
-    prisma.course.deleteMany(),
-    prisma.studentProfile.deleteMany(),
-    prisma.passwordResetToken.deleteMany(),
-    prisma.refreshToken.deleteMany(),
-    prisma.user.deleteMany(),
-    prisma.section.deleteMany(),
-    prisma.department.deleteMany(),
-  ]);
+  await prisma.auditLog.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.announcement.deleteMany();
+  await prisma.payment.deleteMany();
+  await prisma.webhookEvent.deleteMany();
+  await prisma.feeInvoice.deleteMany();
+  await prisma.feeStructure.deleteMany();
+  await prisma.receiptCounter.deleteMany();
+  await prisma.examSchedule.deleteMany();
+  await prisma.timetableSlot.deleteMany();
+  await prisma.courseResult.deleteMany();
+  await prisma.grade.deleteMany();
+  await prisma.assessment.deleteMany();
+  await prisma.attendance.deleteMany();
+  await prisma.quizAttempt.deleteMany();
+  await prisma.question.deleteMany();
+  await prisma.quiz.deleteMany();
+  await prisma.submission.deleteMany();
+  await prisma.assignment.deleteMany();
+  await prisma.material.deleteMany();
+  await prisma.enrollment.deleteMany();
+  await prisma.course.deleteMany();
+  await prisma.studentProfile.deleteMany();
+  await prisma.passwordResetToken.deleteMany();
+  await prisma.refreshToken.deleteMany();
+  await prisma.user.deleteMany();
+  await prisma.section.deleteMany();
+  await prisma.department.deleteMany();
+  console.log('Data cleared. Seeding departments, sections, and users...');
 
   const passwordHash = await hasher.hash('Password@123');
   const now = new Date();
@@ -207,11 +207,13 @@ async function main() {
   // 6. Enrollments + Materials + Assignments + Quizzes + Assessments + Attendance + Exams
   for (const course of courses) {
     const deptStudents = students.filter((s) => s.departmentId === course.departmentId);
-    for (const s of deptStudents) {
-      await prisma.enrollment.create({
-        data: { studentId: s.id, courseId: course.id, status: 'ACTIVE' },
-      });
-    }
+    await prisma.enrollment.createMany({
+      data: deptStudents.map((s) => ({
+        studentId: s.id,
+        courseId: course.id,
+        status: 'ACTIVE' as const,
+      })),
+    });
 
     // 2 Materials (1 real PDF + 1 Link)
     const pdfBuf = await pdfService.renderSimpleDocument(
@@ -275,40 +277,40 @@ async function main() {
     });
 
     // Graded submissions for past assignment
+    const submissionRows = [];
+    const assignmentGradeRows = [];
     for (let idx = 0; idx < deptStudents.length; idx++) {
       const s = deptStudents[idx]!;
       const subKey = `submissions/${crypto.randomUUID()}.pdf`;
       await storage.save(subKey, pdfBuf);
       const isLate = idx % 5 === 0;
       const marks = 13 + (idx % 7);
-      await prisma.submission.create({
-        data: {
-          assignmentId: pastAsgn.id,
-          studentId: s.id,
-          fileKey: subKey,
-          fileName: `${s.studentProfile?.rollNumber}-ps1.pdf`,
-          submittedAt: isLate
-            ? new Date(pastDue.getTime() + 3600 * 1000)
-            : new Date(pastDue.getTime() - 3600 * 1000),
-          isLate,
-          marks,
-          feedback: 'Good work. Clear derivation.',
-          gradedAt: now,
-          gradedById: course.instructorId,
-        },
+      submissionRows.push({
+        assignmentId: pastAsgn.id,
+        studentId: s.id,
+        fileKey: subKey,
+        fileName: `${s.studentProfile?.rollNumber}-ps1.pdf`,
+        submittedAt: isLate
+          ? new Date(pastDue.getTime() + 3600 * 1000)
+          : new Date(pastDue.getTime() - 3600 * 1000),
+        isLate,
+        marks,
+        feedback: 'Good work. Clear derivation.',
+        gradedAt: now,
+        gradedById: course.instructorId,
       });
-      await prisma.grade.create({
-        data: {
-          studentId: s.id,
-          courseId: course.id,
-          sourceType: 'ASSIGNMENT',
-          sourceId: pastAsgn.id,
-          marks,
-          maxMarks: 20,
-          released: true,
-        },
+      assignmentGradeRows.push({
+        studentId: s.id,
+        courseId: course.id,
+        sourceType: 'ASSIGNMENT' as const,
+        sourceId: pastAsgn.id,
+        marks,
+        maxMarks: 20,
+        released: true,
       });
     }
+    await prisma.submission.createMany({ data: submissionRows });
+    await prisma.grade.createMany({ data: assignmentGradeRows });
 
     // 1 Published Quiz with 5 MCQs
     const quiz = await prisma.quiz.create({
@@ -376,23 +378,26 @@ async function main() {
         heldOn: new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000),
       },
     });
-    for (let idx = 0; idx < deptStudents.length; idx++) {
-      const s = deptStudents[idx]!;
-      const marks = 18 + (idx % 12);
-      await prisma.grade.create({
-        data: {
-          studentId: s.id,
-          courseId: course.id,
-          sourceType: 'ASSESSMENT',
-          sourceId: assessment.id,
-          marks,
-          maxMarks: 30,
-          released: true,
-        },
-      });
-    }
+    await prisma.grade.createMany({
+      data: deptStudents.map((s, idx) => ({
+        studentId: s.id,
+        courseId: course.id,
+        sourceType: 'ASSESSMENT' as const,
+        sourceId: assessment.id,
+        marks: 18 + (idx % 12),
+        maxMarks: 30,
+        released: true,
+      })),
+    });
 
     // 4 weeks of Attendance (20 class days); students at idx 1, 2, 3 get < 75%
+    const attendanceRows: Array<{
+      courseId: string;
+      studentId: string;
+      date: Date;
+      status: 'PRESENT' | 'ABSENT' | 'LATE';
+      markedById: string;
+    }> = [];
     for (let dayOffset = 1; dayOffset <= 20; dayOffset++) {
       const d = new Date(now.getTime() - dayOffset * 24 * 60 * 60 * 1000);
       const dateOnly = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -407,17 +412,16 @@ async function main() {
         } else if (dayOffset % 7 === 0 && idx % 4 === 0) {
           status = 'LATE';
         }
-        await prisma.attendance.create({
-          data: {
-            courseId: course.id,
-            studentId: s.id,
-            date: dateOnly,
-            status,
-            markedById: course.instructorId,
-          },
+        attendanceRows.push({
+          courseId: course.id,
+          studentId: s.id,
+          date: dateOnly,
+          status,
+          markedById: course.instructorId,
         });
       }
     }
+    await prisma.attendance.createMany({ data: attendanceRows });
 
     // Upcoming Exam Schedule
     await prisma.examSchedule.create({
@@ -433,36 +437,37 @@ async function main() {
   }
 
   // 7. Previous Semester Finalized CourseResults (so CGPA is non-zero)
+  const courseResultRows = [];
   for (let i = 0; i < students.length; i++) {
     const s = students[i]!;
     const deptCourses = courses.filter((c) => c.departmentId === s.departmentId);
     for (const c of deptCourses) {
       const pct = 72 + ((i * 7) % 24);
       const { letter, gradePoint } = GradingPolicy.toLetterGrade(pct);
-      await prisma.courseResult.create({
-        data: {
-          studentId: s.id,
-          courseId: c.id,
-          totalPercent: pct,
-          letter,
-          gradePoint,
-          credits: c.credits,
-          semester: 2,
-          finalizedAt: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000),
-        },
+      courseResultRows.push({
+        studentId: s.id,
+        courseId: c.id,
+        totalPercent: pct,
+        letter,
+        gradePoint,
+        credits: c.credits,
+        semester: 2,
+        finalizedAt: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000),
       });
     }
   }
+  await prisma.courseResult.createMany({ data: courseResultRows });
 
   // 8. Timetable Slots for all 4 sections
   const sections = [csA, csB, cmA, cmB];
+  const slotRows = [];
   for (const sec of sections) {
     const deptCourses = courses.filter((c) => c.departmentId === sec.departmentId);
     for (let day = 1; day <= 5; day++) {
       const c1 = deptCourses[(day - 1) % deptCourses.length]!;
       const c2 = deptCourses[day % deptCourses.length]!;
-      await prisma.timetableSlot.create({
-        data: {
+      slotRows.push(
+        {
           sectionId: sec.id,
           courseId: c1.id,
           dayOfWeek: day,
@@ -470,9 +475,7 @@ async function main() {
           endTime: '10:00',
           room: `${sec.name}-101`,
         },
-      });
-      await prisma.timetableSlot.create({
-        data: {
+        {
           sectionId: sec.id,
           courseId: c2.id,
           dayOfWeek: day,
@@ -480,9 +483,10 @@ async function main() {
           endTime: '12:00',
           room: `${sec.name}-102`,
         },
-      });
+      );
     }
   }
+  await prisma.timetableSlot.createMany({ data: slotRows });
 
   // 9. Fees & Invoices & Paid Receipts
   const semFeeCs = await prisma.feeStructure.create({
