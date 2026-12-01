@@ -1,4 +1,4 @@
-import { Role } from '@portal/shared';
+import { Role } from '../../shared';
 import type { Request, Response } from 'express';
 import { BaseController } from '../../core/http/BaseController';
 import { Pagination } from '../../core/Pagination';

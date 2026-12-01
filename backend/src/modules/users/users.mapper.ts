@@ -1,5 +1,5 @@
 import type { AuditLog, Department, Section, StudentProfile, User } from '@prisma/client';
-import type { AuditLogDto, Role, StudentProfileDto, UserDto, UserStatus } from '@portal/shared';
+import type { AuditLogDto, Role, StudentProfileDto, UserDto, UserStatus } from '../../shared';
 
 export type FullUser = User & {
   department: Department | null;

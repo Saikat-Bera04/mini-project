@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { examScheduleSchema, Role } from '@portal/shared';
+import { examScheduleSchema, Role } from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RoleGuard } from '../../middleware/RoleGuard';

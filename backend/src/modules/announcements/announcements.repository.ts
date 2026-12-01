@@ -1,5 +1,5 @@
 import type { AnnouncementAudience, Prisma } from '@prisma/client';
-import { Role } from '@portal/shared';
+import { Role } from '../../shared';
 import { BaseRepository } from '../../core/BaseRepository';
 import { Pagination } from '../../core/Pagination';
 import type { AnnouncementWithRelations } from './announcements.mapper';

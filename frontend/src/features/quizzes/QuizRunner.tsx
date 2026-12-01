@@ -1,6 +1,6 @@
 'use client';
 
-import type { QuestionPublicDto, QuizAttemptDto } from '@portal/shared';
+import type { QuestionPublicDto, QuizAttemptDto } from '@/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Clock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';

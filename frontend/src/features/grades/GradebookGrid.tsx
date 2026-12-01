@@ -1,6 +1,6 @@
 'use client';
 
-import type { AssessmentDto, CourseResultDto, GradeDto } from '@portal/shared';
+import type { AssessmentDto, CourseResultDto, GradeDto } from '@/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';

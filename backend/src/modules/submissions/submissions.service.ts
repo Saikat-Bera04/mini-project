@@ -4,7 +4,7 @@ import {
   LateSubmissionPolicy,
   Role,
   type SubmissionDto,
-} from '@portal/shared';
+} from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { NotFoundError, ValidationError } from '../../core/errors/AppError';

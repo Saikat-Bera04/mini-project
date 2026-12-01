@@ -5,7 +5,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
-} from '@portal/shared';
+} from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { CsrfMiddleware } from '../../middleware/CsrfMiddleware';

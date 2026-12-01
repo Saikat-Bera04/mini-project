@@ -1,5 +1,5 @@
 import type { StudentProfile, Submission, User } from '@prisma/client';
-import type { SubmissionDto } from '@portal/shared';
+import type { SubmissionDto } from '../../shared';
 
 export type SubmissionWithStudent = Submission & {
   student?: User & { studentProfile?: StudentProfile | null };

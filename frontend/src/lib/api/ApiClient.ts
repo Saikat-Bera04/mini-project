@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from '@portal/shared';
+import type { ApiErrorBody } from '@/shared';
 
 export class ApiError extends Error {
   readonly status: number;

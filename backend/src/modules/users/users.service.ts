@@ -1,5 +1,5 @@
 import type { Role, UserStatus } from '@prisma/client';
-import type { AuditLogDto, UserDto } from '@portal/shared';
+import type { AuditLogDto, UserDto } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { ConflictError, NotFoundError, ValidationError } from '../../core/errors/AppError';

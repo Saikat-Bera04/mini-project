@@ -1,6 +1,6 @@
 'use client';
 
-import type { DepartmentDto } from '@portal/shared';
+import type { DepartmentDto } from '@/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';

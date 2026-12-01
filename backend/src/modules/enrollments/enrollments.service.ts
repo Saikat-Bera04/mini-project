@@ -1,4 +1,4 @@
-import type { EnrollmentDto } from '@portal/shared';
+import type { EnrollmentDto } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { ConflictError, NotFoundError, ValidationError } from '../../core/errors/AppError';

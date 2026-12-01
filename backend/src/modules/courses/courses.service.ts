@@ -1,4 +1,4 @@
-import { Role, type CourseDto, type GradingWeights } from '@portal/shared';
+import { Role, type CourseDto, type GradingWeights } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../core/errors/AppError';

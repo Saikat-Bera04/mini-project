@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { gradeSubmissionSchema, Role } from '@portal/shared';
+import { gradeSubmissionSchema, Role } from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RateLimiterFactory } from '../../middleware/RateLimiterFactory';

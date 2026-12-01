@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import type { Role } from '@portal/shared';
+import type { Role } from '../../shared';
 
 export interface AccessTokenPayload {
   sub: string;

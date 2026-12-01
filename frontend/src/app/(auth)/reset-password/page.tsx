@@ -1,6 +1,6 @@
 'use client';
 
-import { resetPasswordSchema } from '@portal/shared';
+import { resetPasswordSchema } from '@/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';

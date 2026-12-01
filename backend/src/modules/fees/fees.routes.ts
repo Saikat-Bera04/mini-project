@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { feeStructureSchema, paginationQuerySchema, Role } from '@portal/shared';
+import { feeStructureSchema, paginationQuerySchema, Role } from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RoleGuard } from '../../middleware/RoleGuard';

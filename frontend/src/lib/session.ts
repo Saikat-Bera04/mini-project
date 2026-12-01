@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { Role, SessionUser } from '@portal/shared';
+import type { Role, SessionUser } from '@/shared';
 import { serverApiClient } from './api/ServerApiClient';
 
 export async function getSession(): Promise<SessionUser | null> {

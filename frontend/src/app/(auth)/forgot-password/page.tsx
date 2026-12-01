@@ -1,6 +1,6 @@
 'use client';
 
-import { forgotPasswordSchema } from '@portal/shared';
+import { forgotPasswordSchema } from '@/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { apiClient, ApiError } from '@/lib/api/ApiClient';

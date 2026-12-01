@@ -8,7 +8,7 @@ import type {
   QuizAttemptDto,
   QuizDto,
   SubmissionDto,
-} from '@portal/shared';
+} from '@/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink } from 'lucide-react';
 import { useParams } from 'next/navigation';

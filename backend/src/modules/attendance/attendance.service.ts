@@ -3,7 +3,7 @@ import {
   AttendanceStatus,
   Role,
   type AttendanceSummaryDto,
-} from '@portal/shared';
+} from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { ValidationError } from '../../core/errors/AppError';

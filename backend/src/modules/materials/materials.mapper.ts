@@ -1,5 +1,5 @@
 import type { Material } from '@prisma/client';
-import type { MaterialDto, MaterialKind } from '@portal/shared';
+import type { MaterialDto, MaterialKind } from '../../shared';
 
 export class MaterialMapper {
   toDto(entity: Material): MaterialDto {

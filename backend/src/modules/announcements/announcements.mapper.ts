@@ -1,5 +1,5 @@
 import type { Announcement, Course, Department, User } from '@prisma/client';
-import type { AnnouncementAudience, AnnouncementDto } from '@portal/shared';
+import type { AnnouncementAudience, AnnouncementDto } from '../../shared';
 
 export type AnnouncementWithRelations = Announcement & {
   author?: Pick<User, 'id' | 'name'>;

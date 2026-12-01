@@ -1,6 +1,6 @@
 'use client';
 
-import type { AttendanceStatus } from '@portal/shared';
+import type { AttendanceStatus } from '@/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';

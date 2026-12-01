@@ -1,5 +1,5 @@
 import type { Assignment, Course } from '@prisma/client';
-import type { AssignmentDto, LatePolicy } from '@portal/shared';
+import type { AssignmentDto, LatePolicy } from '../../shared';
 
 export type AssignmentWithCourse = Assignment & { course?: Course };
 

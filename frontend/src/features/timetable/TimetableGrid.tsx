@@ -1,6 +1,6 @@
 'use client';
 
-import type { TimetableSlotDto } from '@portal/shared';
+import type { TimetableSlotDto } from '@/shared';
 import { EmptyState } from '@/components/app/AppPrimitives';
 import { Card } from '@/components/ui/primitives';
 

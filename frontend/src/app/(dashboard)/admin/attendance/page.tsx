@@ -1,6 +1,6 @@
 'use client';
 
-import type { CourseDto, DepartmentDto } from '@portal/shared';
+import type { CourseDto, DepartmentDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { EmptyState, PageHeader } from '@/components/app/AppPrimitives';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ExamScheduleDto } from '@portal/shared';
+import type { ExamScheduleDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   DataTable,

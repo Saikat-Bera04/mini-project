@@ -1,6 +1,6 @@
 'use client';
 
-import type { AttendanceSummaryDto } from '@portal/shared';
+import type { AttendanceSummaryDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   AttendanceWarningBadge,

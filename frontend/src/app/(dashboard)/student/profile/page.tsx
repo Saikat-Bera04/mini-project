@@ -1,6 +1,6 @@
 'use client';
 
-import { updateProfileSchema, type StudentProfileDto } from '@portal/shared';
+import { updateProfileSchema, type StudentProfileDto } from '@/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';

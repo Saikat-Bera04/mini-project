@@ -5,7 +5,7 @@ import type {
   CourseResultDto,
   GradeDto,
   GradeSourceType,
-} from '@portal/shared';
+} from '../../shared';
 
 export class GradeMapper {
   toAssessmentDto(entity: Assessment): AssessmentDto {

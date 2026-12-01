@@ -1,4 +1,4 @@
-import type { Role } from '@portal/shared';
+import type { Role } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import type { AuditLogger } from '../../infrastructure/audit/AuditLogger';

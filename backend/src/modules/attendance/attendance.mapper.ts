@@ -1,5 +1,5 @@
 import type { Attendance, StudentProfile, User } from '@prisma/client';
-import type { AttendanceRecordDto, AttendanceStatus } from '@portal/shared';
+import type { AttendanceRecordDto, AttendanceStatus } from '../../shared';
 
 export type AttendanceWithStudent = Attendance & {
   student?: User & { studentProfile?: StudentProfile | null };

@@ -1,6 +1,6 @@
 'use client';
 
-import { registerSchema, type DepartmentDto, type SectionDto } from '@portal/shared';
+import { registerSchema, type DepartmentDto, type SectionDto } from '@/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';

@@ -1,4 +1,4 @@
-import { QuizTimer, Role } from '@portal/shared';
+import { QuizTimer, Role } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { ConflictError, NotFoundError, ValidationError } from '../../core/errors/AppError';

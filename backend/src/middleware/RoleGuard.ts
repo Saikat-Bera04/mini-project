@@ -1,5 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import type { Role } from '@portal/shared';
+import type { Role } from '../shared';
 import { ForbiddenError, UnauthorizedError } from '../core/errors/AppError';
 
 export class RoleGuard {

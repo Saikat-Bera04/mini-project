@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { Role, updateProfileSchema } from '@portal/shared';
+import { Role, updateProfileSchema } from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RateLimiterFactory } from '../../middleware/RateLimiterFactory';

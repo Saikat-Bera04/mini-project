@@ -1,5 +1,5 @@
 import type { Department, Section } from '@prisma/client';
-import type { SectionDto } from '@portal/shared';
+import type { SectionDto } from '../../shared';
 
 export type SectionWithDepartment = Section & { department?: Department };
 

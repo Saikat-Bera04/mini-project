@@ -1,5 +1,5 @@
 import type { Department, Section, StudentProfile, User } from '@prisma/client';
-import type { StudentProfileDto } from '@portal/shared';
+import type { StudentProfileDto } from '../../shared';
 
 export type ProfileWithUser = StudentProfile & {
   user: User & { department: Department | null };

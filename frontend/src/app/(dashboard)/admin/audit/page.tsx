@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuditLogDto } from '@portal/shared';
+import type { AuditLogDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { DataTable, PageHeader, type ColumnDef } from '@/components/app/AppPrimitives';

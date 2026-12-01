@@ -1,5 +1,5 @@
 import type { FeeInvoice, FeeStructure, Payment, StudentProfile, User } from '@prisma/client';
-import type { PaymentDto, PaymentStatus, VerifiedVia } from '@portal/shared';
+import type { PaymentDto, PaymentStatus, VerifiedVia } from '../../shared';
 
 export type PaymentWithInvoice = Payment & {
   invoice?: FeeInvoice & {

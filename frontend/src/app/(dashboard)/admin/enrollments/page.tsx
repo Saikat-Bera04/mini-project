@@ -1,6 +1,6 @@
 'use client';
 
-import type { CourseDto, EnrollmentDto, SectionDto } from '@portal/shared';
+import type { CourseDto, EnrollmentDto, SectionDto } from '@/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';

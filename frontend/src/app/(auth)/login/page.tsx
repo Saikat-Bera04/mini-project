@@ -1,6 +1,6 @@
 'use client';
 
-import { loginSchema, type SessionUser } from '@portal/shared';
+import { loginSchema, type SessionUser } from '@/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';

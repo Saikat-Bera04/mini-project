@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import { faker } from '@faker-js/faker';
-import { GradingPolicy, ReceiptNumberGenerator } from '@portal/shared';
+import { GradingPolicy, ReceiptNumberGenerator } from '../src/shared';
 import { PrismaProvider } from '../src/infrastructure/database/PrismaProvider';
 import { PdfService } from '../src/infrastructure/pdf/PdfService';
 import { PasswordHasher } from '../src/infrastructure/security/PasswordHasher';

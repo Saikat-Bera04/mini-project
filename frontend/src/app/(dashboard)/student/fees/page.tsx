@@ -1,6 +1,6 @@
 'use client';
 
-import type { FeeInvoiceDto } from '@portal/shared';
+import type { FeeInvoiceDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import {

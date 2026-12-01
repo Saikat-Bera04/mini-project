@@ -1,5 +1,5 @@
 import type { Prisma, VerifiedVia } from '@prisma/client';
-import { ReceiptNumberGenerator } from '@portal/shared';
+import { ReceiptNumberGenerator } from '../../shared';
 import { BaseRepository } from '../../core/BaseRepository';
 import { Pagination } from '../../core/Pagination';
 import type { PaymentWithInvoice } from './payments.mapper';

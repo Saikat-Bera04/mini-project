@@ -1,5 +1,5 @@
 import type { Course, Section, TimetableSlot, User } from '@prisma/client';
-import type { TimetableSlotDto } from '@portal/shared';
+import type { TimetableSlotDto } from '../../shared';
 
 export type SlotWithRelations = TimetableSlot & {
   section?: Section;

@@ -1,4 +1,4 @@
-import type { SectionDto } from '@portal/shared';
+import type { SectionDto } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { NotFoundError } from '../../core/errors/AppError';

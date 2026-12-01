@@ -6,7 +6,7 @@ import {
   paginationQuerySchema,
   Role,
   updateUserSchema,
-} from '@portal/shared';
+} from '../../shared';
 import { z } from 'zod';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';

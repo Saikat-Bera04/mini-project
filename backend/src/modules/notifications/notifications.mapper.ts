@@ -1,5 +1,5 @@
 import type { Notification } from '@prisma/client';
-import type { NotificationDto } from '@portal/shared';
+import type { NotificationDto } from '../../shared';
 
 export class NotificationMapper {
   toDto(entity: Notification): NotificationDto {

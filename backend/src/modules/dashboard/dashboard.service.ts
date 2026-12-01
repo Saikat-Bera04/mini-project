@@ -4,7 +4,7 @@ import {
   FeeCalculator,
   GpaCalculator,
   Role,
-} from '@portal/shared';
+} from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import type { AuditLogger } from '../../infrastructure/audit/AuditLogger';

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Role } from '@portal/shared';
+import { Role } from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RoleGuard } from '../../middleware/RoleGuard';

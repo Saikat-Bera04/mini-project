@@ -1,4 +1,4 @@
-import { Role } from '@portal/shared';
+import { Role } from '../shared';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { App } from '../app';

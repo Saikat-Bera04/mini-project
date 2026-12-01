@@ -1,5 +1,5 @@
 import type { Department } from '@prisma/client';
-import type { DepartmentDto } from '@portal/shared';
+import type { DepartmentDto } from '../../shared';
 
 export class DepartmentMapper {
   toDto(entity: Department): DepartmentDto {

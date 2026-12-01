@@ -1,5 +1,5 @@
 import type { AnnouncementAudience } from '@prisma/client';
-import { Role } from '@portal/shared';
+import { Role } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../core/errors/AppError';

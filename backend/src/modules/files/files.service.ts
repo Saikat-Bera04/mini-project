@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { Role } from '@portal/shared';
+import { Role } from '../../shared';
 import type { Readable } from 'node:stream';
 import { ForbiddenError, NotFoundError } from '../../core/errors/AppError';
 import type { IStorageProvider } from '../../infrastructure/storage/IStorageProvider';

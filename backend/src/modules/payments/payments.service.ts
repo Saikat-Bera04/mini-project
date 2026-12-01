@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { FeeCalculator, Role } from '@portal/shared';
+import { FeeCalculator, Role } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import {

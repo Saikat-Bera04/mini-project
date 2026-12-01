@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import type { ApiErrorBody } from '@portal/shared';
+import type { ApiErrorBody } from '@/shared';
 import { ApiError } from './ApiClient';
 
 export class ServerApiClient {

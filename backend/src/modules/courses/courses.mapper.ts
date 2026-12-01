@@ -1,5 +1,5 @@
 import type { Course, Department, User } from '@prisma/client';
-import type { CourseDto, GradingWeights } from '@portal/shared';
+import type { CourseDto, GradingWeights } from '../../shared';
 
 const BLOCK_COLORS = ['lime', 'lilac', 'cream', 'mint', 'pink', 'coral'] as const;
 

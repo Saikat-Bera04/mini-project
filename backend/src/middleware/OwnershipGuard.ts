@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import { Role } from '@portal/shared';
+import { Role } from '../shared';
 import { ForbiddenError, NotFoundError } from '../core/errors/AppError';
 
 export class OwnershipGuard {

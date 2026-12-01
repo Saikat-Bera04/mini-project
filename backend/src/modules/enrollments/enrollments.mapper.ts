@@ -1,5 +1,5 @@
 import type { Course, Enrollment, StudentProfile, User } from '@prisma/client';
-import type { EnrollmentDto, EnrollmentStatus } from '@portal/shared';
+import type { EnrollmentDto, EnrollmentStatus } from '../../shared';
 
 export type EnrollmentWithRelations = Enrollment & {
   student?: User & { studentProfile?: StudentProfile | null };

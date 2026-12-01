@@ -8,7 +8,7 @@ import {
   type PaymentDto,
   type PaymentStatus,
   type VerifiedVia,
-} from '@portal/shared';
+} from '../../shared';
 
 export type FeeStructureWithDept = FeeStructure & { department?: Department | null };
 export type FeeInvoiceWithRelations = FeeInvoice & {

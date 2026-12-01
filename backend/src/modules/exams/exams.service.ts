@@ -1,5 +1,5 @@
 import type { ExamType } from '@prisma/client';
-import type { Role } from '@portal/shared';
+import type { Role } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { NotFoundError } from '../../core/errors/AppError';

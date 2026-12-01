@@ -1,5 +1,5 @@
 import type { Course, ExamSchedule } from '@prisma/client';
-import type { ExamScheduleDto, ExamType } from '@portal/shared';
+import type { ExamScheduleDto, ExamType } from '../../shared';
 
 export type ExamWithCourse = ExamSchedule & { course?: Course };
 

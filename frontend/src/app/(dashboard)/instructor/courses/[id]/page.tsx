@@ -1,6 +1,6 @@
 'use client';
 
-import type { AssignmentDto, CourseDto, MaterialDto, QuizDto, SubmissionDto } from '@portal/shared';
+import type { AssignmentDto, CourseDto, MaterialDto, QuizDto, SubmissionDto } from '@/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useState } from 'react';

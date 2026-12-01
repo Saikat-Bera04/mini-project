@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { MaterialDto, Role } from '@portal/shared';
+import type { MaterialDto, Role } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { NotFoundError, ValidationError } from '../../core/errors/AppError';

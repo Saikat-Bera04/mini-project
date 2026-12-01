@@ -4,7 +4,7 @@ import {
   paginationQuerySchema,
   Role,
   verifyPaymentSchema,
-} from '@portal/shared';
+} from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RoleGuard } from '../../middleware/RoleGuard';

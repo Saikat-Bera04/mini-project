@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { markAttendanceSchema, Role } from '@portal/shared';
+import { markAttendanceSchema, Role } from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RoleGuard } from '../../middleware/RoleGuard';

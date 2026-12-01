@@ -1,6 +1,6 @@
 'use client';
 
-import type { TimetableSlotDto } from '@portal/shared';
+import type { TimetableSlotDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/components/app/AppPrimitives';
 import { TimetableGrid } from '@/features/timetable/TimetableGrid';

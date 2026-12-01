@@ -1,6 +1,6 @@
 'use client';
 
-import type { AnnouncementDto } from '@portal/shared';
+import type { AnnouncementDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Pin } from 'lucide-react';
 import { EmptyState, StatusBadge } from '@/components/app/AppPrimitives';

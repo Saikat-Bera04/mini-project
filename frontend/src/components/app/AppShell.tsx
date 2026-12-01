@@ -1,6 +1,6 @@
 'use client';
 
-import type { NotificationDto, Role, SessionUser } from '@portal/shared';
+import type { NotificationDto, Role, SessionUser } from '@/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,

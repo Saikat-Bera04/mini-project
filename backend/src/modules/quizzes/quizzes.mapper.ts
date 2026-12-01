@@ -6,7 +6,7 @@ import {
   type QuizAttemptDto,
   type QuizAttemptStatus,
   type QuizDto,
-} from '@portal/shared';
+} from '../../shared';
 
 export type QuizWithRelations = Quiz & {
   course?: Course;

@@ -1,4 +1,4 @@
-import type { Role } from '@portal/shared';
+import type { Role } from '../shared';
 
 declare global {
   namespace Express {

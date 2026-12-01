@@ -1,6 +1,6 @@
 'use client';
 
-import type { CourseResultDto, GradeDto } from '@portal/shared';
+import type { CourseResultDto, GradeDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import {

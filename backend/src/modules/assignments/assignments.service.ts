@@ -1,4 +1,4 @@
-import { LatePolicy, Role, type AssignmentDto } from '@portal/shared';
+import { LatePolicy, Role, type AssignmentDto } from '../../shared';
 import { BaseService, type IDomainEventBus } from '../../core/BaseService';
 import type { IClock } from '../../core/Clock';
 import { NotFoundError } from '../../core/errors/AppError';

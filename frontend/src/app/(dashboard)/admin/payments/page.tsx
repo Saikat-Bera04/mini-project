@@ -1,6 +1,6 @@
 'use client';
 
-import type { PaymentDto } from '@portal/shared';
+import type { PaymentDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useState } from 'react';

@@ -1,5 +1,5 @@
 import type { ExamType } from '@prisma/client';
-import { Role } from '@portal/shared';
+import { Role } from '../../shared';
 import { BaseRepository } from '../../core/BaseRepository';
 import type { ExamWithCourse } from './exams.mapper';
 
