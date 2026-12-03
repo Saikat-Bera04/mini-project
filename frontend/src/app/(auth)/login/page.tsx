@@ -3,14 +3,12 @@
 import { loginSchema, type SessionUser } from '@/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { useEffect, useRef, useState } from 'react';
 import { apiClient, ApiError } from '@/lib/api/ApiClient';
 import './login.css';
 
 declare global {
   interface Window {
-    __entranceFailsafe?: ReturnType<typeof setTimeout>;
     grecaptcha?: {
       render: (
         container: HTMLElement,
@@ -36,7 +34,7 @@ export default function LoginPage() {
   const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
 
   useEffect(() => {
-    document.title = 'Sign in · Keylight';
+    document.title = 'Sign in · Campus Portal';
   }, []);
 
   useEffect(() => {
@@ -59,228 +57,10 @@ export default function LoginPage() {
     };
   }, [recaptchaSiteKey]);
 
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    if (
-      !('animate' in root) ||
-      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    ) {
-      return;
-    }
-
-    root.classList.add('is-entering');
-    window.__entranceFailsafe = setTimeout(() => {
-      root.classList.remove('is-entering');
-    }, 3000);
-
-    let started = false;
-    const EXPO = 'cubic-bezier(.16,1,.3,1)';
-    const QUINT = 'cubic-bezier(.22,1,.36,1)';
-    const DRAW = 'cubic-bezier(.65,0,.35,1)';
-    const SOFT = 'cubic-bezier(.33,1,.68,1)';
-
-    function run() {
-      const $ = <T extends Element = Element>(s: string, c: ParentNode = document) =>
-        c.querySelector<T>(s);
-      const $$ = <T extends Element = Element>(s: string, c: ParentNode = document) => [
-        ...c.querySelectorAll<T>(s),
-      ];
-      const W = window.innerWidth;
-      const H = window.innerHeight;
-
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:absolute;visibility:hidden;width:calc(100 * var(--u))';
-      document.body.appendChild(probe);
-      const u = probe.getBoundingClientRect().width / 100 || 1;
-      probe.remove();
-      const k = window.matchMedia('(max-width:739.98px)').matches ? 0.75 : 1;
-      const d = (px: number) => +(px * u * k).toFixed(2);
-
-      const anims: Animation[] = [];
-      const restores: Array<() => void> = [];
-      const inView = (el: Element | null): el is Element => {
-        if (!el) return false;
-        const r = el.getBoundingClientRect();
-        return r.height > 0 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W;
-      };
-      const play = (
-        el: Element,
-        frames: Keyframe[],
-        delay: number,
-        duration: number,
-        easing: string,
-        pseudoElement?: string,
-      ) => {
-        const opts: KeyframeAnimationOptions = { delay, duration, easing, fill: 'both' };
-        if (pseudoElement) opts.pseudoElement = pseudoElement;
-        anims.push(el.animate(frames, opts));
-      };
-
-      const splitLines = (el: Element) => {
-        const original = el.innerHTML;
-        const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        const words = (el.textContent ?? '').trim().split(/\s+/);
-        el.innerHTML = words.map((w) => `<span class="e-w">${esc(w)}</span>`).join(' ');
-        const lines: string[][] = [];
-        let top: number | null = null;
-        $$<HTMLElement>('.e-w', el).forEach((s) => {
-          if (s.offsetTop !== top) {
-            top = s.offsetTop;
-            lines.push([]);
-          }
-          lines[lines.length - 1]!.push(s.textContent ?? '');
-        });
-        el.innerHTML = lines
-          .map((l) => `<span class="e-line"><span class="e-in">${l.map(esc).join(' ')}</span></span>`)
-          .join('');
-        restores.push(() => {
-          el.innerHTML = original;
-        });
-        return $$('.e-in', el);
-      };
-
-      const RISE = (el: Element | null, t: number, dur = 950, stagger = 90) => {
-        if (!inView(el)) return;
-        splitLines(el).forEach((line, i) =>
-          play(
-            line,
-            [{ transform: 'translateY(125%)' }, { transform: 'none' }],
-            t + i * stagger,
-            dur,
-            EXPO,
-          ),
-        );
-      };
-      const SETTLE = (el: Element | null, t: number, y = 10, dur = 640, scale?: number) => {
-        if (!inView(el)) return;
-        const from = `translate3d(0,${d(y)}px,0)` + (scale ? ` scale(${scale})` : '');
-        play(
-          el,
-          [
-            { opacity: 0, transform: from },
-            { opacity: 1, transform: 'none' },
-          ],
-          t,
-          dur,
-          QUINT,
-        );
-      };
-      const LIFT = (el: Element | null, t: number) => {
-        if (!inView(el)) return;
-        play(
-          el,
-          [
-            { opacity: 0, transform: `translate3d(0,${d(28)}px,0) scale(.985)` },
-            { opacity: 1, transform: 'none' },
-          ],
-          t,
-          1050,
-          EXPO,
-        );
-      };
-      const DRAWN = (el: Element | null, pseudo: string, t: number, origin: string) => {
-        if (!inView(el)) return;
-        const base = getComputedStyle(el, pseudo).transform;
-        const b = base && base !== 'none' ? base + ' ' : '';
-        play(
-          el,
-          [
-            { opacity: 1, transformOrigin: origin, transform: b + 'scaleX(0)' },
-            { opacity: 1, transformOrigin: origin, transform: b + 'scaleX(1)' },
-          ],
-          t,
-          760,
-          DRAW,
-          pseudo,
-        );
-      };
-      const PRESENCE = (el: Element | null, t: number, dur = 520) => {
-        if (!inView(el)) return;
-        play(el, [{ opacity: 0 }, { opacity: 1 }], t, dur, SOFT);
-      };
-
-      SETTLE($('.logo__mark'), 0, 0, 760, 0.86);
-      const logoWord = $('.logo__word');
-      if (inView(logoWord)) {
-        play(
-          logoWord,
-          [
-            {
-              opacity: 1,
-              clipPath: 'inset(-30% 100% -30% 0)',
-              transform: `translate3d(${-d(8)}px,0,0)`,
-            },
-            { opacity: 1, clipPath: 'inset(-30% -6% -30% 0)', transform: 'none' },
-          ],
-          90,
-          860,
-          EXPO,
-        );
-      }
-
-      RISE($('.hero__title'), 160);
-      RISE($('.panel__title'), 320, 860);
-      SETTLE($('.panel__sub'), 430, 8, 600);
-      SETTLE($('.passkey-slot'), 500, 10, 680, 0.985);
-      const orTop = $('.or--top');
-      DRAWN(orTop, '::before', 560, 'right center');
-      DRAWN(orTop, '::after', 560, 'left center');
-      PRESENCE($('.or--top span'), 600, 480);
-
-      SETTLE($('.hero__copy'), 470, 12, 720);
-
-      $$('.form .field, .form .row').forEach((el, i) => SETTLE(el, 620 + i * 70, 10, 620));
-      SETTLE($('.cta-slot'), 840, 10, 680, 0.985);
-
-      $$('.card')
-        .filter(inView)
-        .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-        .forEach((c, i) => LIFT(c, 620 + i * 90));
-
-      const or = $('.or:not(.or--top)');
-      DRAWN(or, '::before', 900, 'right center');
-      DRAWN(or, '::after', 900, 'left center');
-      PRESENCE($('.or:not(.or--top) span'), 940, 480);
-      $$('.provider').forEach((el, i) => SETTLE(el, 960 + i * 60, 8, 560));
-
-      const rule = $('.trust__rule');
-      DRAWN(rule, '::before', 1000, 'right center');
-      DRAWN(rule, '::after', 1000, 'left center');
-      PRESENCE($('.trust__label'), 1060);
-      PRESENCE($('.switch'), 1080);
-      $$('.marks__row').forEach((el, i) => PRESENCE(el, 1140 + i * 80, 600));
-      $$('.auth__foot a').forEach((el, i) => PRESENCE(el, 1160 + i * 40, 480));
-      PRESENCE($('.legal'), 1280, 520);
-
-      root.classList.remove('is-entering');
-
-      Promise.all(anims.map((a) => a.finished)).then(
-        () => {
-          anims.forEach((a) => a.cancel());
-          restores.forEach((f) => f());
-        },
-        () => restores.forEach((f) => f()),
-      );
-    }
-
-    const start = () => {
-      if (started) return;
-      started = true;
-      if (window.__entranceFailsafe) clearTimeout(window.__entranceFailsafe);
-      try {
-        run();
-      } catch {
-        root.classList.remove('is-entering');
-      }
-    };
-
-    Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]).then(() =>
-      requestAnimationFrame(start),
-    );
-  }, []);
-
-  const showComingSoon = () => {
-    toast('Coming soon. Sign in with your password for now.');
+  const fillDemo = (demoId: string) => {
+    setIdentifier(demoId);
+    setPassword('Password@123');
+    setErrorMsg(null);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -328,162 +108,117 @@ export default function LoginPage() {
   return (
     <div className="shell">
       {/* ============================ BRAND PANEL ============================ */}
-      <aside className="brand" aria-label="About Keylight">
+      <aside className="brand" aria-label="About Campus Portal">
         <div className="brand__inset brand__top">
-          <a className="logo" href="#" aria-label="Keylight home">
+          <Link className="logo" href="/login" aria-label="Campus Portal home">
             <span className="logo__mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="9.5" r="5" stroke="#030712" strokeWidth="2.6" />
-                <rect x="10.7" y="13" width="2.6" height="8" rx="1.3" fill="#030712" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="#030712" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c3 3 9 3 12 0v-5" />
               </svg>
             </span>
-            <span className="logo__word">keylight.</span>
-          </a>
+            <span className="logo__word">Campus Portal</span>
+          </Link>
         </div>
 
         <div className="brand__mid">
           <div className="brand__inset hero">
-            <h2 className="hero__title">Unlock calmly. Grow without worry.</h2>
+            <h2 className="hero__title">Your campus, in one clear place.</h2>
             <p className="hero__copy">
-              Sign in with a glance, not a guess. Made to keep every team in flow while each account
-              stays sealed.
+              Sign in with your university email or Student ID to check attendance, submit
+              coursework, view grades, and manage semester fees.
             </p>
           </div>
 
-          <div className="reel" aria-label="What teams say">
+          <div className="reel" aria-label="Campus voices">
             <div className="reel__track">
               <figure className="card" style={{ margin: 0 }}>
                 <blockquote className="card__quote">
-                  &quot;Passkeys rolled out in one single afternoon. Our support queue for lost
-                  passwords simply went quiet.&quot;
+                  &quot;Attendance, assignments, quizzes, and fee receipts are all in one place
+                  now. I never miss a deadline.&quot;
                 </blockquote>
                 <figcaption className="card__who">
                   <span className="card__id">
-                    <span className="card__name">Nora Lindqv</span>
-                    <span className="card__role">Co-founder, Tidewater</span>
+                    <span className="card__name">Ananya Sharma</span>
+                    <span className="card__role">Computer Science · Sem 3</span>
                   </span>
                   <span className="avatar avatar--a" aria-hidden="true">
-                    NL
+                    AS
                   </span>
                 </figcaption>
               </figure>
               <figure className="card" style={{ margin: 0 }}>
                 <blockquote className="card__quote">
-                  &quot;Exactly the right mix of strictness and ease. It let us ship our new app
-                  weeks ahead of the plan we made.&quot;
+                  &quot;Marking attendance for a full section takes seconds, and Excel gradebook
+                  imports save hours every week.&quot;
                 </blockquote>
                 <figcaption className="card__who">
                   <span className="card__id">
-                    <span className="card__name">Ravi Shankar</span>
-                    <span className="card__role">Head of Platform at Copperline AI</span>
+                    <span className="card__name">Prof. Rajeshwari Iyer</span>
+                    <span className="card__role">Faculty, Computer Science</span>
                   </span>
                   <span className="avatar avatar--b" aria-hidden="true">
-                    RS
+                    RI
                   </span>
                 </figcaption>
               </figure>
               <figure className="card" style={{ margin: 0 }}>
                 <blockquote className="card__quote">
-                  &quot;Sign-in is now the part nobody asks about. Rollout was quick, and the final
-                  flow feels really finished.&quot;
+                  &quot;Bulk section enrollment, automated Razorpay receipts, and audit trails cut
+                  our registrar workload in half.&quot;
                 </blockquote>
                 <figcaption className="card__who">
                   <span className="card__id">
-                    <span className="card__name">Maren Okonkwo</span>
-                    <span className="card__role">Design Lead at Fernhill Co</span>
+                    <span className="card__name">Dr. Vikramaditya Rao</span>
+                    <span className="card__role">Academic Administration</span>
                   </span>
                   <span className="avatar avatar--c" aria-hidden="true">
-                    MO
+                    VR
                   </span>
                 </figcaption>
               </figure>
               <figure className="card" aria-hidden="true" style={{ margin: 0 }}>
                 <blockquote className="card__quote">
-                  &quot;Passkeys rolled out in one single afternoon. Our support queue for lost
-                  passwords simply went quiet.&quot;
+                  &quot;Attendance, assignments, quizzes, and fee receipts are all in one place
+                  now. I never miss a deadline.&quot;
                 </blockquote>
                 <figcaption className="card__who">
                   <span className="card__id">
-                    <span className="card__name">Nora Lindqv</span>
-                    <span className="card__role">Co-founder, Tidewater</span>
+                    <span className="card__name">Ananya Sharma</span>
+                    <span className="card__role">Computer Science · Sem 3</span>
                   </span>
                   <span className="avatar avatar--a" aria-hidden="true">
-                    NL
+                    AS
                   </span>
                 </figcaption>
               </figure>
               <figure className="card" aria-hidden="true" style={{ margin: 0 }}>
                 <blockquote className="card__quote">
-                  &quot;Exactly the right mix of strictness and ease. It let us ship our new app
-                  weeks ahead of the plan we made.&quot;
+                  &quot;Marking attendance for a full section takes seconds, and Excel gradebook
+                  imports save hours every week.&quot;
                 </blockquote>
                 <figcaption className="card__who">
                   <span className="card__id">
-                    <span className="card__name">Ravi Shankar</span>
-                    <span className="card__role">Head of Platform at Copperline AI</span>
+                    <span className="card__name">Prof. Rajeshwari Iyer</span>
+                    <span className="card__role">Faculty, Computer Science</span>
                   </span>
                   <span className="avatar avatar--b" aria-hidden="true">
-                    RS
+                    RI
                   </span>
                 </figcaption>
               </figure>
               <figure className="card" aria-hidden="true" style={{ margin: 0 }}>
                 <blockquote className="card__quote">
-                  &quot;Sign-in is now the part nobody asks about. Rollout was quick, and the final
-                  flow feels really finished.&quot;
+                  &quot;Bulk section enrollment, automated Razorpay receipts, and audit trails cut
+                  our registrar workload in half.&quot;
                 </blockquote>
                 <figcaption className="card__who">
                   <span className="card__id">
-                    <span className="card__name">Maren Okonkwo</span>
-                    <span className="card__role">Design Lead at Fernhill Co</span>
+                    <span className="card__name">Dr. Vikramaditya Rao</span>
+                    <span className="card__role">Academic Administration</span>
                   </span>
                   <span className="avatar avatar--c" aria-hidden="true">
-                    MO
-                  </span>
-                </figcaption>
-              </figure>
-              <figure className="card" aria-hidden="true" style={{ margin: 0 }}>
-                <blockquote className="card__quote">
-                  &quot;Passkeys rolled out in one single afternoon. Our support queue for lost
-                  passwords simply went quiet.&quot;
-                </blockquote>
-                <figcaption className="card__who">
-                  <span className="card__id">
-                    <span className="card__name">Nora Lindqv</span>
-                    <span className="card__role">Co-founder, Tidewater</span>
-                  </span>
-                  <span className="avatar avatar--a" aria-hidden="true">
-                    NL
-                  </span>
-                </figcaption>
-              </figure>
-              <figure className="card" aria-hidden="true" style={{ margin: 0 }}>
-                <blockquote className="card__quote">
-                  &quot;Exactly the right mix of strictness and ease. It let us ship our new app
-                  weeks ahead of the plan we made.&quot;
-                </blockquote>
-                <figcaption className="card__who">
-                  <span className="card__id">
-                    <span className="card__name">Ravi Shankar</span>
-                    <span className="card__role">Head of Platform at Copperline AI</span>
-                  </span>
-                  <span className="avatar avatar--b" aria-hidden="true">
-                    RS
-                  </span>
-                </figcaption>
-              </figure>
-              <figure className="card" aria-hidden="true" style={{ margin: 0 }}>
-                <blockquote className="card__quote">
-                  &quot;Sign-in is now the part nobody asks about. Rollout was quick, and the final
-                  flow feels really finished.&quot;
-                </blockquote>
-                <figcaption className="card__who">
-                  <span className="card__id">
-                    <span className="card__name">Maren Okonkwo</span>
-                    <span className="card__role">Design Lead at Fernhill Co</span>
-                  </span>
-                  <span className="avatar avatar--c" aria-hidden="true">
-                    MO
+                    VR
                   </span>
                 </figcaption>
               </figure>
@@ -492,84 +227,21 @@ export default function LoginPage() {
 
           <div className="brand__inset trust">
             <div className="trust__rule">
-              <span className="trust__label">Relied on by teams that build</span>
+              <span className="trust__label">Unified Academic &amp; LMS Modules</span>
             </div>
-            <div className="marks" aria-label="Customer logos">
-              <div className="marks__row">
-                <span className="mark">
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path
-                      d="M12 1.5c.6 5.2 3.3 7.9 8.5 8.5v0c-5.2.6-7.9 3.3-8.5 8.5c-.6-5.2-3.3-7.9-8.5-8.5c5.2-.6 7.9-3.3 8.5-8.5Z"
-                      transform="translate(0 2)"
-                    />
-                  </svg>
-                  Brisko
-                </span>
-                <span className="mark">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M4 13l8-7 8 7" />
-                    <path d="M4 19l8-7 8 7" />
-                  </svg>
-                  Lantern
-                </span>
-                <span className="mark">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    aria-hidden="true"
-                  >
-                    <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
-                    <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
-                  </svg>
-                  Velum
-                </span>
-                <span className="mark mark--word">orrick</span>
-              </div>
-              <div className="marks__row">
-                <span className="mark">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M2.5 9c2.4-2.4 4.8-2.4 7.2 0s4.8 2.4 7.2 0 3.4-1.6 4.6-1.2" />
-                    <path d="M2.5 16c2.4-2.4 4.8-2.4 7.2 0s4.8 2.4 7.2 0 3.4-1.6 4.6-1.2" />
-                  </svg>
-                  Tessa
-                </span>
-                <span className="mark">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.3"
-                    aria-hidden="true"
-                  >
-                    <circle cx="11" cy="13" r="7" />
-                    <circle cx="19.5" cy="4.5" r="2.5" fill="currentColor" stroke="none" />
-                  </svg>
-                  Quarra
-                </span>
-              </div>
+            <div className="marks" aria-label="Portal modules">
+              <span className="mark-pill">Courses</span>
+              <span className="mark-pill">Attendance</span>
+              <span className="mark-pill">Gradebook</span>
+              <span className="mark-pill">Quizzes</span>
+              <span className="mark-pill">Timetable</span>
+              <span className="mark-pill">Fees &amp; Receipts</span>
             </div>
           </div>
         </div>
 
         <div className="brand__inset brand__bottom">
-          <p className="legal">© 2026 Keylight, Inc. All rights reserved.</p>
+          <p className="legal">© 2026 Campus Portal · Student Portal &amp; LMS</p>
         </div>
       </aside>
 
@@ -577,46 +249,16 @@ export default function LoginPage() {
       <main className="auth">
         <div className="auth__main">
           <section className="panel" aria-labelledby="signin-title">
+            <span className="panel__eyebrow">Student · Faculty · Admin</span>
             <h1 className="panel__title" id="signin-title">
-              Hello again!
+              Welcome back
             </h1>
-            <p className="panel__sub">Sign in to carry on.</p>
-
-            <div className="passkey-slot">
-              <button className="passkey" type="button" onClick={showComingSoon}>
-                <svg
-                  className="passkey__icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
-                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
-                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
-                  <path d="M2 12a10 10 0 0 1 18-6" />
-                  <path d="M2 16h.01" />
-                  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
-                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
-                  <path d="M8.65 22c.21-.66.45-1.32.57-2" />
-                  <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
-                </svg>
-                <span className="passkey__label">Unlock using a passkey</span>
-                <span className="pill">Most secure</span>
-              </button>
-            </div>
-
-            <div className="or or--top" role="separator">
-              <span>Or use your password</span>
-            </div>
+            <p className="panel__sub">Sign in with your campus account to continue.</p>
 
             <form className="form" id="signin" noValidate onSubmit={handleSubmit}>
               <div className="field">
                 <label className="label" htmlFor="identity">
-                  Email or username
+                  Email or Student ID
                 </label>
                 <div className="control">
                   <svg
@@ -639,7 +281,7 @@ export default function LoginPage() {
                     name="identity"
                     type="text"
                     autoComplete="username"
-                    placeholder="Enter your email or username"
+                    placeholder="e.g. student1@campus.test or CS24-001"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     required
@@ -718,7 +360,7 @@ export default function LoginPage() {
                   </button>
                 </div>
                 {errorMsg && (
-                  <p className="label login-alert" role="alert">
+                  <p className="login-alert" role="alert">
                     {errorMsg}
                   </p>
                 )}
@@ -747,7 +389,7 @@ export default function LoginPage() {
                   <span className="check__text">Remember me</span>
                 </label>
                 <Link className="link-strong" href="/forgot-password">
-                  Forgot your key?
+                  Forgot password?
                 </Link>
               </div>
 
@@ -764,74 +406,42 @@ export default function LoginPage() {
               </div>
             </form>
 
-            <div className="or" role="separator">
-              <span>Or continue with</span>
-            </div>
-
-            <div className="providers">
-              <button className="provider" type="button" onClick={showComingSoon}>
-                <svg
-                  className="provider__mark"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+            <div className="demo-box">
+              <p className="demo-box__title">Quick-fill demo account</p>
+              <div className="demo-chips">
+                <button
+                  type="button"
+                  className="demo-chip"
+                  onClick={() => fillDemo('CS24-001')}
                 >
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                  <path d="m10 17 5-5-5-5" />
-                  <path d="M15 12H3" />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-              <button className="provider" type="button" onClick={showComingSoon}>
-                <svg
-                  className="provider__mark"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                  Student (CS24-001)
+                </button>
+                <button
+                  type="button"
+                  className="demo-chip"
+                  onClick={() => fillDemo('instructor1@campus.test')}
                 >
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                  <path d="m10 17 5-5-5-5" />
-                  <path d="M15 12H3" />
-                </svg>
-                <span>Continue with Apple</span>
-              </button>
-              <button className="provider" type="button" onClick={showComingSoon}>
-                <svg
-                  className="provider__mark"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                  Instructor
+                </button>
+                <button
+                  type="button"
+                  className="demo-chip"
+                  onClick={() => fillDemo('admin@campus.test')}
                 >
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                  <path d="m10 17 5-5-5-5" />
-                  <path d="M15 12H3" />
-                </svg>
-                <span>Continue with GitHub</span>
-              </button>
+                  Admin
+                </button>
+              </div>
             </div>
 
             <p className="switch">
-              No Keylight space yet? <Link href="/register">Open a free space</Link>
+              New student on campus? <Link href="/register">Request student access</Link>
             </p>
           </section>
         </div>
 
-        <nav className="auth__foot" aria-label="Legal">
-          <a href="#">Terms</a>
-          <a href="#">Privacy</a>
-          <a href="#">Support</a>
+        <nav className="auth__foot" aria-label="Campus links">
+          <Link href="/forgot-password">Reset password</Link>
+          <Link href="/register">Student registration</Link>
         </nav>
       </main>
     </div>

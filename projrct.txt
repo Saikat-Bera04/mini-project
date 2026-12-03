@@ -1,0 +1,2 @@
+GitHub Repository: https://github.com/Saikat-Bera04/mini-project
+Live Deployment: https://miniproject-sandy-nine.vercel.app/login

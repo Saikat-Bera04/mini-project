@@ -9,6 +9,7 @@ export class PrismaProvider {
   constructor(databaseUrl: string = process.env.DATABASE_URL || '') {
     if (databaseUrl.includes('.neon.tech')) {
       neonConfig.webSocketConstructor = ws;
+      neonConfig.poolQueryViaFetch = true;
       const adapter = new PrismaNeon({ connectionString: databaseUrl });
       this.client = new PrismaClient({ adapter });
     } else {
