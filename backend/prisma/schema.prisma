@@ -88,6 +88,7 @@ enum PaymentStatus {
 enum VerifiedVia {
   CHECKOUT
   WEBHOOK
+  OFFLINE
 }
 
 enum ExamType {
@@ -526,6 +527,11 @@ model FeeStructure {
   dueDate             DateTime
   lateFinePaisePerDay Int?
   lateFineCapPaise    Int?
+  description         String?
+  /// Empty = everyone matching department/semester; otherwise only students in these sections
+  sectionIds          String[]    @default([])
+  /// Empty = no per-student restriction; otherwise only these students
+  studentIds          String[]    @default([])
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
 

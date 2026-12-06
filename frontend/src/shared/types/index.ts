@@ -322,6 +322,13 @@ export interface FeeStructureDto {
   dueDate: string;
   lateFinePaisePerDay: number | null;
   lateFineCapPaise: number | null;
+  description?: string | null;
+  sectionIds?: string[];
+  sectionNames?: string[];
+  studentCount?: number;
+  /** Who the fee is for, in words: "All students", "Sections A1, A2", "3 students" */
+  audience?: string;
+  stats?: { issued: number; paid: number; cancelled: number; collectedPaise: number };
 }
 
 export interface FeeInvoiceDto {
@@ -329,6 +336,7 @@ export interface FeeInvoiceDto {
   studentId: string;
   studentName?: string;
   rollNumber?: string;
+  sectionName?: string;
   feeStructureId: string;
   feeName?: string;
   category?: FeeCategory;

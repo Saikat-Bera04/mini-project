@@ -1,4 +1,4 @@
-import type { Department, FeeInvoice, FeeStructure, Payment, StudentProfile, User } from '@prisma/client';
+import type { Department, FeeInvoice, FeeStructure, Payment, Section, StudentProfile, User } from '@prisma/client';
 import {
   FeeCalculator,
   type FeeCategory,
@@ -13,12 +13,22 @@ import {
 export type FeeStructureWithDept = FeeStructure & { department?: Department | null };
 export type FeeInvoiceWithRelations = FeeInvoice & {
   feeStructure: FeeStructure;
-  student?: User & { studentProfile?: StudentProfile | null };
+  student?: User & { studentProfile?: (StudentProfile & { section?: Section | null }) | null };
   payments?: Payment[];
 };
 
 export class FeeMapper {
-  toStructureDto(entity: FeeStructureWithDept): FeeStructureDto {
+  toStructureDto(
+    entity: FeeStructureWithDept,
+    extra?: { sectionNames?: Map<string, string>; stats?: FeeStructureDto['stats'] },
+  ): FeeStructureDto {
+    const sectionNames = entity.sectionIds.map((id) => extra?.sectionNames?.get(id) ?? '?').sort();
+    const audience =
+      entity.studentIds.length > 0
+        ? `${entity.studentIds.length} selected student${entity.studentIds.length === 1 ? '' : 's'}`
+        : sectionNames.length > 0
+          ? `Section${sectionNames.length === 1 ? '' : 's'} ${sectionNames.join(', ')}`
+          : `All ${entity.department?.name ? `${entity.department.name} ` : ''}students${entity.semester ? ` (sem ${entity.semester})` : ''}`;
     return {
       id: entity.id,
       name: entity.name,
@@ -31,6 +41,12 @@ export class FeeMapper {
       dueDate: entity.dueDate.toISOString(),
       lateFinePaisePerDay: entity.lateFinePaisePerDay,
       lateFineCapPaise: entity.lateFineCapPaise,
+      description: entity.description,
+      sectionIds: entity.sectionIds,
+      sectionNames,
+      studentCount: entity.studentIds.length,
+      audience,
+      stats: extra?.stats,
     };
   }
 
@@ -72,6 +88,7 @@ export class FeeMapper {
       studentId: entity.studentId,
       studentName: entity.student?.name,
       rollNumber: entity.student?.studentProfile?.rollNumber,
+      sectionName: entity.student?.studentProfile?.section?.name,
       feeStructureId: entity.feeStructureId,
       feeName: entity.feeStructure.name,
       category: entity.feeStructure.category as FeeCategory,

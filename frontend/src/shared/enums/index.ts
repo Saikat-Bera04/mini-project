@@ -93,6 +93,7 @@ export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 export const VerifiedVia = {
   CHECKOUT: 'CHECKOUT',
   WEBHOOK: 'WEBHOOK',
+  OFFLINE: 'OFFLINE',
 } as const;
 export type VerifiedVia = (typeof VerifiedVia)[keyof typeof VerifiedVia];
 

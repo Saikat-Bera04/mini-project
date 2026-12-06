@@ -256,6 +256,19 @@ export const feeStructureSchema = z.object({
   dueDate: z.string().min(1),
   lateFinePaisePerDay: z.coerce.number().int().min(0).nullable().optional(),
   lateFineCapPaise: z.coerce.number().int().min(0).nullable().optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+  /** Restrict to these sections (empty/omitted = everyone in the department/semester) */
+  sectionIds: z.array(z.string().min(1)).max(50).optional(),
+  /** Restrict to these students by roll number */
+  rollNumbers: z.array(z.string().trim().min(1)).max(500).optional(),
+  /** Create the invoices straight away */
+  issueNow: z.boolean().optional(),
+});
+
+export const recordOfflinePaymentSchema = z.object({
+  method: z.enum(['CASH', 'BANK_TRANSFER', 'CHEQUE', 'DD', 'UPI']),
+  reference: z.string().trim().max(100).optional(),
+  paidOn: z.string().optional(),
 });
 
 export const createPaymentOrderSchema = z.object({

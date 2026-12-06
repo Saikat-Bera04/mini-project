@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createPaymentOrderSchema,
   paginationQuerySchema,
+  recordOfflinePaymentSchema,
   Role,
   verifyPaymentSchema,
 } from '../../shared';
@@ -44,6 +45,14 @@ export class PaymentRouter extends BaseRouter {
       this.roleGuard.allow(Role.STUDENT),
       this.validator.validate({ body: verifyPaymentSchema }),
       this.controller.verify,
+    );
+
+    this.post(
+      '/offline/:invoiceId',
+      this.auth.authenticate,
+      this.roleGuard.allow(Role.ADMIN),
+      this.validator.validate({ body: recordOfflinePaymentSchema }),
+      this.controller.recordOffline,
     );
 
     this.post('/webhook', this.controller.webhook);

@@ -73,9 +73,26 @@ export class PaymentRepository extends BaseRepository {
     verifiedVia: VerifiedVia;
     actorId: string;
     now: Date;
+    /** When the money was actually received (defaults to now) */
+    paidAt?: Date;
+    /** Office payments: create the payment row in the same transaction, so a failure leaves nothing behind */
+    createFor?: { invoiceId: string; amountPaise: number };
     ip?: string | null;
   }) {
     return this.prisma.$transaction(async (tx) => {
+      if (input.createFor) {
+        const fresh = await tx.feeInvoice.findUnique({ where: { id: input.createFor.invoiceId }, select: { status: true } });
+        // re-check inside the transaction: two admins recording the same invoice must not both succeed
+        if (!fresh || fresh.status === 'PAID' || fresh.status === 'CANCELLED') return null;
+        await tx.payment.create({
+          data: {
+            invoiceId: input.createFor.invoiceId,
+            razorpayOrderId: input.razorpayOrderId,
+            amountPaise: input.createFor.amountPaise,
+            status: 'CREATED',
+          },
+        });
+      }
       const payment = await tx.payment.findUnique({
         where: { razorpayOrderId: input.razorpayOrderId },
         include: { invoice: true },
@@ -112,7 +129,7 @@ export class PaymentRepository extends BaseRepository {
         where: { id: payment.invoiceId },
         data: {
           status: 'PAID',
-          paidAt: input.now,
+          paidAt: input.paidAt ?? input.now,
         },
       });
 
@@ -133,7 +150,7 @@ export class PaymentRepository extends BaseRepository {
       });
 
       return updatedPayment;
-    });
+    }, { maxWait: 10_000, timeout: 20_000 });
   }
 
   async markFailed(razorpayOrderId: string, razorpayPaymentId?: string | null) {

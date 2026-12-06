@@ -34,6 +34,9 @@ export class FeeRouter extends BaseRouter {
     );
 
     this.post('/structures/:id/issue', ...adminOnly, this.controller.issueInvoices);
+    this.delete('/structures/:id', ...adminOnly, this.controller.deleteStructure);
+    this.post('/invoices/:id/cancel', ...adminOnly, this.controller.cancelInvoice);
+    this.post('/invoices/:id/reopen', ...adminOnly, this.controller.reopenInvoice);
 
     this.get(
       '/invoices',

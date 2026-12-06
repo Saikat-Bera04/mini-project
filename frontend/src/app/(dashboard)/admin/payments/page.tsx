@@ -2,7 +2,8 @@
 
 import type { PaymentDto } from '@/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { DataTable, PageHeader, StatusBadge, type ColumnDef } from '@/components/app/AppPrimitives';
 import { Button } from '@/components/ui/primitives';
@@ -12,6 +13,14 @@ type AdminPaymentRow = PaymentDto & {
   studentName?: string;
   rollNumber?: string;
   feeName?: string;
+};
+
+const METHOD_LABEL: Record<string, string> = {
+  CASH: 'Cash',
+  BANK_TRANSFER: 'Bank transfer',
+  CHEQUE: 'Cheque',
+  DD: 'Demand draft',
+  UPI: 'UPI',
 };
 
 export default function AdminPaymentsPage() {
@@ -37,6 +46,12 @@ export default function AdminPaymentsPage() {
       header: 'Amount',
       render: (p) => `₹${(p.amountPaise / 100).toLocaleString('en-IN')}`,
     },
+    {
+      key: 'mode',
+      header: 'Paid via',
+      render: (p) =>
+        p.verifiedVia === 'OFFLINE' ? `Office · ${METHOD_LABEL[p.method ?? ''] ?? p.method ?? '—'}` : p.status === 'CAPTURED' ? 'Online' : '—',
+    },
     { key: 'status', header: 'Status', render: (p) => <StatusBadge status={p.status} /> },
     { key: 'receipt', header: 'Receipt', render: (p) => p.receiptNumber ?? '—' },
     {
@@ -58,7 +73,19 @@ export default function AdminPaymentsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Finance" title="Payments" />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageHeader
+          eyebrow="Finance"
+          title="Payments"
+          description="Every payment received, online or at the office. To ask students for a new payment, create it here."
+        />
+        <Link href="/admin/fees?new=1">
+          <Button>
+            <Plus className="h-4 w-4" />
+            New payment
+          </Button>
+        </Link>
+      </div>
       <DataTable
         data={data?.data ?? []}
         columns={columns}

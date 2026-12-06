@@ -31,6 +31,8 @@ export interface ReceiptInput {
   paidAt: Date;
   razorpayPaymentId: string;
   razorpayOrderId: string;
+  /** Set for payments recorded at the office: e.g. "Cash", with optional reference */
+  offline?: { method: string; reference: string | null } | null;
 }
 
 export interface ReportPdfInput {
@@ -110,8 +112,13 @@ export class PdfService {
       doc.text(`Fee Description: ${this.escapeText(input.feeName)} (${this.escapeText(input.category)})`);
       doc.text(`Amount Paid: INR ${amountInr}`);
       doc.moveDown(0.6);
-      doc.fontSize(10).fillColor('#444444').text(`Razorpay Order ID: ${this.escapeText(input.razorpayOrderId)}`);
-      doc.text(`Razorpay Payment ID: ${this.escapeText(input.razorpayPaymentId)}`);
+      if (input.offline) {
+        doc.fontSize(10).fillColor('#444444').text(`Paid at office: ${this.escapeText(input.offline.method)}`);
+        if (input.offline.reference) doc.text(`Reference: ${this.escapeText(input.offline.reference)}`);
+      } else {
+        doc.fontSize(10).fillColor('#444444').text(`Razorpay Order ID: ${this.escapeText(input.razorpayOrderId)}`);
+        doc.text(`Razorpay Payment ID: ${this.escapeText(input.razorpayPaymentId)}`);
+      }
       doc.fillColor('#000000');
     });
   }

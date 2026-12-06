@@ -14,6 +14,20 @@ import type { PdfService } from '../../infrastructure/pdf/PdfService';
 import { PaymentMapper } from './payments.mapper';
 import type { PaymentRepository } from './payments.repository';
 
+export const OFFLINE_METHOD_LABEL: Record<string, string> = {
+  CASH: 'Cash',
+  BANK_TRANSFER: 'Bank transfer',
+  CHEQUE: 'Cheque',
+  DD: 'Demand draft',
+  UPI: 'UPI',
+};
+
+/** Offline payment ids are stored as METHOD[:reference]#stamp; pull the admin's reference back out. */
+export function offlineReference(paymentId: string | null): string | null {
+  const m = paymentId?.match(/^[A-Z_]+:(.*)#[0-9a-z]+$/);
+  return m?.[1] ?? null;
+}
+
 export class PaymentService extends BaseService {
   private readonly mapper = new PaymentMapper();
 
@@ -71,6 +85,62 @@ export class PaymentService extends BaseService {
       currency: order.currency,
       keyId: this.gateway.keyId,
     };
+  }
+
+  /** Admin records a fee paid at the office (cash, bank transfer, cheque, DD, UPI to college account). */
+  async recordOffline(
+    actorId: string,
+    invoiceId: string,
+    input: { method: string; reference?: string; paidOn?: string },
+    ip?: string | null,
+  ) {
+    const invoice = await this.repo.findInvoiceForStudent(invoiceId);
+    if (!invoice) throw new NotFoundError('Invoice not found');
+    if (invoice.status === 'PAID') throw new PaymentError('This invoice is already paid', 'INVOICE_SETTLED');
+    if (invoice.status === 'CANCELLED') {
+      throw new PaymentError('This invoice was cancelled. Re-open it first.', 'INVOICE_CANCELLED');
+    }
+
+    const now = this.clock.now();
+    let paidAt = now;
+    if (input.paidOn) {
+      paidAt = new Date(input.paidOn);
+      if (Number.isNaN(paidAt.getTime()) || paidAt > now) {
+        throw new PaymentError('Payment date must be a valid date, not in the future', 'INVALID_DATE');
+      }
+    }
+    const fine = FeeCalculator.computeLateFinePaise(
+      invoice.dueDate,
+      paidAt,
+      invoice.feeStructure.lateFinePaisePerDay,
+      invoice.feeStructure.lateFineCapPaise,
+    );
+
+    const stamp = now.getTime().toString(36);
+    const orderId = `offline_${invoice.id}_${stamp}`;
+    const reference = input.reference?.trim();
+    const updated = await this.repo.markPaidAtomic({
+      razorpayOrderId: orderId,
+      // unique column: keep the admin's reference readable but unique per payment
+      razorpayPaymentId: `${input.method}${reference ? `:${reference}` : ''}#${stamp}`,
+      method: input.method,
+      verifiedVia: 'OFFLINE',
+      actorId,
+      now,
+      paidAt,
+      createFor: { invoiceId: invoice.id, amountPaise: invoice.amountPaise + fine },
+      ip,
+    });
+    if (!updated) throw new PaymentError('This invoice was paid or cancelled just now', 'INVOICE_SETTLED');
+
+    await this.emitEvent('PaymentCaptured', {
+      title: 'Fee payment recorded',
+      body: `The office recorded your payment of INR ${(updated.amountPaise / 100).toFixed(2)}. Receipt ${updated.receiptNumber}.`,
+      recipientIds: [invoice.studentId],
+    });
+
+    const full = await this.repo.findPaymentById(updated.id);
+    return this.mapper.toDto(full!);
   }
 
   async verifyCheckout(
@@ -195,6 +265,13 @@ export class PaymentService extends BaseService {
       paidAt: payment.invoice.paidAt ?? payment.updatedAt,
       razorpayPaymentId: payment.razorpayPaymentId ?? 'N/A',
       razorpayOrderId: payment.razorpayOrderId,
+      offline:
+        payment.verifiedVia === 'OFFLINE'
+          ? {
+              method: OFFLINE_METHOD_LABEL[payment.method ?? ''] ?? payment.method ?? 'Offline',
+              reference: offlineReference(payment.razorpayPaymentId),
+            }
+          : null,
     });
   }
 }

@@ -19,6 +19,16 @@ export class PaymentController extends BaseController {
     this.created(res, order);
   });
 
+  recordOffline = this.handle(async (req: Request, res: Response) => {
+    const payment = await this.service.recordOffline(
+      req.user!.id,
+      this.param(req, 'invoiceId'),
+      req.body,
+      req.ip ?? null,
+    );
+    this.created(res, payment);
+  });
+
   verify = this.handle(async (req: Request, res: Response) => {
     const payment = await this.service.verifyCheckout(req.user!.id, req.body, req.ip ?? null);
     this.ok(res, payment);
