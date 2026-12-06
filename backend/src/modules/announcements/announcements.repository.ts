@@ -1,3 +1,4 @@
+import { taughtBy } from '../../core/courseAccess';
 import type { AnnouncementAudience, Prisma } from '@prisma/client';
 import { Role } from '../../shared';
 import { BaseRepository } from '../../core/BaseRepository';
@@ -27,7 +28,7 @@ export class AnnouncementRepository extends BaseRepository {
       };
     } else if (user.role === Role.INSTRUCTOR) {
       const courses = await this.prisma.course.findMany({
-        where: { instructorId: user.id },
+        where: taughtBy(user.id),
         select: { id: true },
       });
       const courseIds = courses.map((c) => c.id);

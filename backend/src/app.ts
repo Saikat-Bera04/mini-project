@@ -42,6 +42,7 @@ export class App {
     this.express.use('/api/auth', this.container.authRouter.router);
     this.express.use('/api/users', this.container.userRouter.router);
     this.express.use('/api/departments', this.container.departmentRouter.router);
+    this.express.use('/api/holidays', this.container.holidayRouter.router);
     this.express.use('/api/sections', this.container.sectionRouter.router);
     this.express.use('/api/courses', this.container.courseRouter.router);
     this.express.use('/api/enrollments', this.container.enrollmentRouter.router);

@@ -1,3 +1,4 @@
+import { taughtBy } from '../../core/courseAccess';
 import type { FeeCategory, Prisma } from '@prisma/client';
 import { BaseRepository } from '../../core/BaseRepository';
 
@@ -12,7 +13,7 @@ export class ReportRepository extends BaseRepository {
     const where: Prisma.AttendanceWhereInput = {
       ...(filters.courseId ? { courseId: filters.courseId } : {}),
       ...(filters.departmentId ? { course: { departmentId: filters.departmentId } } : {}),
-      ...(filters.instructorId ? { course: { instructorId: filters.instructorId } } : {}),
+      ...(filters.instructorId ? { course: taughtBy(filters.instructorId) } : {}),
       ...(filters.from || filters.to
         ? {
             date: {
@@ -42,7 +43,7 @@ export class ReportRepository extends BaseRepository {
     const where: Prisma.CourseResultWhereInput = {
       ...(filters.courseId ? { courseId: filters.courseId } : {}),
       ...(filters.departmentId ? { course: { departmentId: filters.departmentId } } : {}),
-      ...(filters.instructorId ? { course: { instructorId: filters.instructorId } } : {}),
+      ...(filters.instructorId ? { course: taughtBy(filters.instructorId) } : {}),
     };
 
     return this.prisma.courseResult.findMany({
@@ -67,7 +68,7 @@ export class ReportRepository extends BaseRepository {
         ? { assignment: { course: { departmentId: filters.departmentId } } }
         : {}),
       ...(filters.instructorId
-        ? { assignment: { course: { instructorId: filters.instructorId } } }
+        ? { assignment: { course: taughtBy(filters.instructorId) } }
         : {}),
     };
 

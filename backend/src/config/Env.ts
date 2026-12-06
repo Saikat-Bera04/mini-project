@@ -14,6 +14,8 @@ const envSchema = z.object({
   RECAPTCHA_SECRET_KEY: z.string().optional().default(''),
   SMTP_URL: z.string().optional().default(''),
   UPLOAD_DIR: z.string().default('./uploads'),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().optional().default('gemini-2.5-flash'),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
@@ -80,5 +82,13 @@ export class Env {
 
   get uploadDir(): string {
     return this.config.UPLOAD_DIR;
+  }
+
+  get geminiApiKey(): string {
+    return this.config.GEMINI_API_KEY;
+  }
+
+  get geminiModel(): string {
+    return this.config.GEMINI_MODEL || 'gemini-2.5-flash';
   }
 }

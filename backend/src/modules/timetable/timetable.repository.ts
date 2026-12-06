@@ -1,3 +1,4 @@
+import { taughtBy } from '../../core/courseAccess';
 import { Role } from '../../shared';
 import { BaseRepository } from '../../core/BaseRepository';
 import type { SlotWithRelations } from './timetable.mapper';
@@ -17,7 +18,7 @@ export class TimetableRepository extends BaseRepository {
         where: { sectionId: profile.sectionId },
         include: {
           section: true,
-          course: { include: { instructor: { select: { name: true } } } },
+          course: { include: { instructor: { select: { name: true } }, coInstructors: { select: { name: true } } } },
         },
         orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
       });
@@ -25,10 +26,10 @@ export class TimetableRepository extends BaseRepository {
 
     if (user.role === Role.INSTRUCTOR) {
       return this.prisma.timetableSlot.findMany({
-        where: { course: { instructorId: user.id } },
+        where: { course: taughtBy(user.id) },
         include: {
           section: true,
-          course: { include: { instructor: { select: { name: true } } } },
+          course: { include: { instructor: { select: { name: true } }, coInstructors: { select: { name: true } } } },
         },
         orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
       });
@@ -38,7 +39,7 @@ export class TimetableRepository extends BaseRepository {
       where: sectionId ? { sectionId } : undefined,
       include: {
         section: true,
-        course: { include: { instructor: { select: { name: true } } } },
+        course: { include: { instructor: { select: { name: true } }, coInstructors: { select: { name: true } } } },
       },
       orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
     });
@@ -56,7 +57,7 @@ export class TimetableRepository extends BaseRepository {
       data,
       include: {
         section: true,
-        course: { include: { instructor: { select: { name: true } } } },
+        course: { include: { instructor: { select: { name: true } }, coInstructors: { select: { name: true } } } },
       },
     });
   }

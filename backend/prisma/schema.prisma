@@ -142,6 +142,7 @@ model User {
   department          Department?          @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   studentProfile      StudentProfile?
   taughtCourses       Course[]             @relation("CourseInstructor")
+  coTaughtCourses     Course[]             @relation("CourseCoInstructors")
   enrollments         Enrollment[]
   uploadedMaterials   Material[]
   submissions         Submission[]         @relation("StudentSubmissions")
@@ -240,6 +241,7 @@ model Course {
 
   department     Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   instructor     User           @relation("CourseInstructor", fields: [instructorId], references: [id], onDelete: Restrict)
+  coInstructors  User[]         @relation("CourseCoInstructors")
   enrollments    Enrollment[]
   materials      Material[]
   assignments    Assignment[]
@@ -670,4 +672,25 @@ model AuditLog {
   @@index([actorId])
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+enum HolidayCategory {
+  NATIONAL
+  STATE
+  UNIVERSITY
+  SECTIONAL
+}
+
+model Holiday {
+  id          String          @id @default(cuid())
+  date        DateTime        @db.Date
+  name        String
+  category    HolidayCategory
+  description String?
+  year        Int
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([date, name])
+  @@index([year])
 }

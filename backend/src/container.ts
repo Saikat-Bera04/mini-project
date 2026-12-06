@@ -1,6 +1,7 @@
 import { Env } from './config/Env';
 import { DomainEventBus } from './core/BaseService';
 import { SystemClock, type IClock } from './core/Clock';
+import { GeminiClient } from './infrastructure/ai/GeminiClient';
 import { AuditLogger } from './infrastructure/audit/AuditLogger';
 import { RecaptchaVerifier } from './infrastructure/captcha/RecaptchaVerifier';
 import { PrismaProvider } from './infrastructure/database/PrismaProvider';
@@ -67,6 +68,10 @@ import { FeeService } from './modules/fees/fees.service';
 import { FileController } from './modules/files/files.controller';
 import { FileRouter } from './modules/files/files.routes';
 import { FileService } from './modules/files/files.service';
+import { HolidayController } from './modules/holidays/holidays.controller';
+import { HolidayRepository } from './modules/holidays/holidays.repository';
+import { HolidayRouter } from './modules/holidays/holidays.routes';
+import { HolidayService } from './modules/holidays/holidays.service';
 import { GradeController } from './modules/grades/grades.controller';
 import { GradeRepository } from './modules/grades/grades.repository';
 import { GradeRouter } from './modules/grades/grades.routes';
@@ -141,6 +146,7 @@ export class Container {
   readonly authRouter: AuthRouter;
   readonly userRouter: UserRouter;
   readonly departmentRouter: DepartmentRouter;
+  readonly holidayRouter: HolidayRouter;
   readonly sectionRouter: SectionRouter;
   readonly courseRouter: CourseRouter;
   readonly enrollmentRouter: EnrollmentRouter;
@@ -250,6 +256,15 @@ export class Container {
     );
     this.departmentRouter = new DepartmentRouter(
       new DepartmentController(departmentService),
+      this.authMiddleware,
+      this.roleGuard,
+      this.validator,
+    );
+
+    this.holidayRouter = new HolidayRouter(
+      new HolidayController(
+        new HolidayService(this.clock, this.auditLogger, this.eventBus, new HolidayRepository(prisma)),
+      ),
       this.authMiddleware,
       this.roleGuard,
       this.validator,
@@ -370,6 +385,7 @@ export class Container {
       this.eventBus,
       new AttendanceRepository(prisma),
       this.ownershipGuard,
+      new GeminiClient(this.env.geminiApiKey, this.env.geminiModel),
     );
     this.attendanceRouter = new AttendanceRouter(
       new AttendanceController(attendanceService),

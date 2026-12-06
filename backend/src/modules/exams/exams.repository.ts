@@ -1,3 +1,4 @@
+import { taughtBy } from '../../core/courseAccess';
 import type { ExamType } from '@prisma/client';
 import { Role } from '../../shared';
 import { BaseRepository } from '../../core/BaseRepository';
@@ -19,7 +20,7 @@ export class ExamRepository extends BaseRepository {
 
     if (user.role === Role.INSTRUCTOR) {
       return this.prisma.examSchedule.findMany({
-        where: { course: { instructorId: user.id } },
+        where: { course: taughtBy(user.id) },
         include: { course: true },
         orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
       });

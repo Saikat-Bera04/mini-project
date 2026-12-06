@@ -12,6 +12,7 @@ export class AttendanceController extends BaseController {
       req.user!,
       this.param(req, 'courseId'),
       this.param(req, 'date'),
+      typeof req.query.sectionId === 'string' && req.query.sectionId ? req.query.sectionId : undefined,
     );
     this.ok(res, roster);
   });
@@ -34,6 +35,7 @@ export class AttendanceController extends BaseController {
       this.param(req, 'date'),
       req.file?.buffer ?? Buffer.alloc(0),
       req.ip ?? null,
+      typeof req.query.sectionId === 'string' && req.query.sectionId ? req.query.sectionId : undefined,
     );
     this.ok(res, result);
   });

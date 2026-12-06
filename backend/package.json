@@ -14,7 +14,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:import-students": "tsx prisma/import-students.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed-cse5": "tsx prisma/seed-cse5.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

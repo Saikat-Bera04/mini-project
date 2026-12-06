@@ -1,3 +1,4 @@
+import { taughtBy } from '../../core/courseAccess';
 import { BaseRepository } from '../../core/BaseRepository';
 
 export class DashboardRepository extends BaseRepository {
@@ -83,7 +84,7 @@ export class DashboardRepository extends BaseRepository {
 
     const [courses, ungradedCount, todaySlots, notices] = await Promise.all([
       this.prisma.course.findMany({
-        where: { instructorId },
+        where: taughtBy(instructorId),
         include: {
           department: true,
           _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
@@ -93,11 +94,11 @@ export class DashboardRepository extends BaseRepository {
       this.prisma.submission.count({
         where: {
           marks: null,
-          assignment: { course: { instructorId } },
+          assignment: { course: taughtBy(instructorId) },
         },
       }),
       this.prisma.timetableSlot.findMany({
-        where: { course: { instructorId }, dayOfWeek },
+        where: { course: taughtBy(instructorId), dayOfWeek },
         include: { course: true, section: true },
         orderBy: { startTime: 'asc' },
       }),

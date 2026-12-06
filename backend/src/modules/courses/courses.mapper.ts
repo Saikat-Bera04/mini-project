@@ -1,3 +1,4 @@
+import { teacherNames } from '../../core/courseAccess';
 import type { Course, Department, User } from '@prisma/client';
 import type { CourseDto, GradingWeights } from '../../shared';
 
@@ -6,6 +7,7 @@ const BLOCK_COLORS = ['lime', 'lilac', 'cream', 'mint', 'pink', 'coral'] as cons
 export type CourseWithRelations = Course & {
   department?: Department;
   instructor?: Pick<User, 'id' | 'name'>;
+  coInstructors?: Array<Pick<User, 'id' | 'name'>>;
   _count?: { enrollments: number };
 };
 
@@ -30,7 +32,7 @@ export class CourseMapper {
       departmentId: course.departmentId,
       departmentName: course.department?.name,
       instructorId: course.instructorId,
-      instructorName: course.instructor?.name,
+      instructorName: teacherNames(course.instructor, course.coInstructors),
       isOpenForEnrollment: course.isOpenForEnrollment,
       capacity: course.capacity,
       enrolledCount: course._count?.enrollments,

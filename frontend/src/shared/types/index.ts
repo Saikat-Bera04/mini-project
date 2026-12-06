@@ -392,3 +392,14 @@ export interface AuditLogDto {
   ip: string | null;
   createdAt: string;
 }
+
+export type HolidayCategory = 'NATIONAL' | 'STATE' | 'UNIVERSITY' | 'SECTIONAL';
+
+export interface HolidayDto {
+  id: string;
+  date: string; // YYYY-MM-DD
+  name: string;
+  category: HolidayCategory;
+  description: string | null;
+  year: number;
+}

@@ -296,3 +296,11 @@ export const updateProfileSchema = z.object({
   guardianPhone: z.string().trim().max(20).nullable().optional(),
   guardianRelation: z.string().trim().max(50).nullable().optional(),
 });
+
+// Holidays
+export const holidaySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+  name: z.string().trim().min(2).max(160),
+  category: z.enum(['NATIONAL', 'STATE', 'UNIVERSITY', 'SECTIONAL']),
+  description: z.string().trim().max(500).optional().nullable(),
+});

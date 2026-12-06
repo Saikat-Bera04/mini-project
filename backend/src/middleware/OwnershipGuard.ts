@@ -10,14 +10,18 @@ export class OwnershipGuard {
 
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true, instructorId: true },
+      select: {
+        id: true,
+        instructorId: true,
+        coInstructors: { where: { id: userId }, select: { id: true } },
+      },
     });
     if (!course) {
       throw new NotFoundError('Course not found');
     }
 
     if (role === Role.INSTRUCTOR) {
-      if (course.instructorId !== userId) {
+      if (course.instructorId !== userId && course.coInstructors.length === 0) {
         throw new ForbiddenError('You do not teach this course');
       }
       return;
@@ -43,12 +47,19 @@ export class OwnershipGuard {
 
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true, instructorId: true },
+      select: {
+        id: true,
+        instructorId: true,
+        coInstructors: { where: { id: userId }, select: { id: true } },
+      },
     });
     if (!course) {
       throw new NotFoundError('Course not found');
     }
-    if (role !== Role.INSTRUCTOR || course.instructorId !== userId) {
+    if (
+      role !== Role.INSTRUCTOR ||
+      (course.instructorId !== userId && course.coInstructors.length === 0)
+    ) {
       throw new ForbiddenError('You do not teach this course');
     }
   }

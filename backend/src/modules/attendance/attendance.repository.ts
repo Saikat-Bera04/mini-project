@@ -2,12 +2,16 @@ import type { AttendanceStatus } from '@prisma/client';
 import { BaseRepository } from '../../core/BaseRepository';
 
 export class AttendanceRepository extends BaseRepository {
-  async getRosterWithAttendance(courseId: string, date: Date) {
+  async getRosterWithAttendance(courseId: string, date: Date, sectionId?: string) {
     const [enrollments, records] = await Promise.all([
       this.prisma.enrollment.findMany({
-        where: { courseId, status: 'ACTIVE' },
-        include: { student: { include: { studentProfile: true } } },
-        orderBy: { student: { name: 'asc' } },
+        where: {
+          courseId,
+          status: 'ACTIVE',
+          ...(sectionId ? { student: { studentProfile: { sectionId } } } : {}),
+        },
+        include: { student: { include: { studentProfile: { include: { section: true } } } } },
+        orderBy: [{ student: { studentProfile: { rollNumber: 'asc' } } }, { student: { name: 'asc' } }],
       }),
       this.prisma.attendance.findMany({
         where: { courseId, date },

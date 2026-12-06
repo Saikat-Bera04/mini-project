@@ -1,3 +1,4 @@
+import { taughtBy } from '../../core/courseAccess';
 import type { Prisma } from '@prisma/client';
 import { BaseRepository } from '../../core/BaseRepository';
 import { Pagination } from '../../core/Pagination';
@@ -15,7 +16,7 @@ export class CourseRepository extends BaseRepository {
   ): Promise<{ items: CourseWithRelations[]; total: number }> {
     const where: Prisma.CourseWhereInput = {
       ...(filters.departmentId ? { departmentId: filters.departmentId } : {}),
-      ...(filters.instructorId ? { instructorId: filters.instructorId } : {}),
+      ...(filters.instructorId ? taughtBy(filters.instructorId) : {}),
       ...(filters.openOnly ? { isOpenForEnrollment: true } : {}),
       ...(filters.enrolledStudentId
         ? {
@@ -43,6 +44,7 @@ export class CourseRepository extends BaseRepository {
         include: {
           department: true,
           instructor: { select: { id: true, name: true } },
+        coInstructors: { select: { id: true, name: true } },
           _count: {
             select: {
               enrollments: { where: { status: 'ACTIVE' } },
@@ -65,6 +67,7 @@ export class CourseRepository extends BaseRepository {
       include: {
         department: true,
         instructor: { select: { id: true, name: true } },
+        coInstructors: { select: { id: true, name: true } },
         _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
       },
     });
@@ -80,6 +83,7 @@ export class CourseRepository extends BaseRepository {
       include: {
         department: true,
         instructor: { select: { id: true, name: true } },
+        coInstructors: { select: { id: true, name: true } },
         _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
       },
     });
@@ -95,6 +99,7 @@ export class CourseRepository extends BaseRepository {
       include: {
         department: true,
         instructor: { select: { id: true, name: true } },
+        coInstructors: { select: { id: true, name: true } },
         _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
       },
     });

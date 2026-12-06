@@ -1,9 +1,10 @@
+import { teacherNames } from '../../core/courseAccess';
 import type { Course, Section, TimetableSlot, User } from '@prisma/client';
 import type { TimetableSlotDto } from '../../shared';
 
 export type SlotWithRelations = TimetableSlot & {
   section?: Section;
-  course?: Course & { instructor?: Pick<User, 'name'> };
+  course?: Course & { instructor?: Pick<User, 'name'>; coInstructors?: Array<Pick<User, 'name'>> };
 };
 
 export class TimetableMapper {
@@ -15,7 +16,7 @@ export class TimetableMapper {
       courseId: entity.courseId,
       courseCode: entity.course?.code,
       courseName: entity.course?.name,
-      instructorName: entity.course?.instructor?.name,
+      instructorName: teacherNames(entity.course?.instructor, entity.course?.coInstructors),
       dayOfWeek: entity.dayOfWeek,
       startTime: entity.startTime,
       endTime: entity.endTime,
