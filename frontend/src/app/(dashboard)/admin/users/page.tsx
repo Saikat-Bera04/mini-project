@@ -59,6 +59,8 @@ export default function AdminUsersPage() {
     queryFn: () => apiClient.get<{ data: SectionDto[] }>('/api/sections?page=1&pageSize=100'),
   });
 
+  const chosenSection = (secs?.data ?? []).find((x) => x.id === sectionId) ?? secs?.data[0];
+
   const createMutation = useMutation({
     mutationFn: () =>
       apiClient.post('/api/users', {
@@ -70,9 +72,10 @@ export default function AdminUsersPage() {
         ...(role === 'STUDENT'
           ? {
               rollNumber,
-              sectionId: sectionId || secs?.data[0]?.id,
-              semester: 3,
-              batchYear: 2024,
+              sectionId: chosenSection?.id,
+              // semester comes from the section; batch = year the student joined
+              semester: chosenSection?.semester ?? 1,
+              batchYear: new Date().getFullYear() - Math.floor(((chosenSection?.semester ?? 1) - 1) / 2),
             }
           : {}),
       }),
@@ -193,7 +196,7 @@ export default function AdminUsersPage() {
               onChange={(e) => setRole(e.target.value as 'STUDENT' | 'INSTRUCTOR' | 'ADMIN')}
             >
               <option value="STUDENT">Student</option>
-              <option value="INSTRUCTOR">Instructor</option>
+              <option value="INSTRUCTOR">Teacher</option>
               <option value="ADMIN">Admin</option>
             </Select>
             <Input
@@ -212,7 +215,7 @@ export default function AdminUsersPage() {
             {role === 'STUDENT' && (
               <>
                 <Input
-                  placeholder="Roll number (e.g. CS24-050)"
+                  placeholder="Roll number (e.g. 13000124039)"
                   value={rollNumber}
                   onChange={(e) => setRollNumber(e.target.value)}
                 />

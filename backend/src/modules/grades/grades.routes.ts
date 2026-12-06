@@ -52,7 +52,7 @@ export class GradeRouter extends BaseRouter {
     this.post(
       '/courses/:courseId/assessments',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       this.validator.validate({ body: assessmentSchema }),
       this.controller.createAssessment,
     );
@@ -67,7 +67,7 @@ export class GradeRouter extends BaseRouter {
     this.put(
       '/assessments/:assessmentId/marks',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       this.validator.validate({ body: enterGradesSchema }),
       this.controller.enterMarks,
     );
@@ -75,7 +75,7 @@ export class GradeRouter extends BaseRouter {
     this.post(
       '/assessments/:assessmentId/import',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       upload.single('file'),
       this.controller.importMarks,
     );
@@ -83,7 +83,7 @@ export class GradeRouter extends BaseRouter {
     this.post(
       '/courses/:courseId/release',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       this.validator.validate({ body: releaseGradesSchema }),
       this.controller.release,
     );
@@ -91,7 +91,7 @@ export class GradeRouter extends BaseRouter {
     this.post(
       '/courses/:courseId/finalize',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       this.controller.finalize,
     );
   }

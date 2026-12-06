@@ -27,6 +27,9 @@ export class NotificationService extends BaseService {
       'FeeInvoiceIssued',
       'AnnouncementPosted',
       'PaymentCaptured',
+      'ExamRequested',
+      'ExamApproved',
+      'ExamRejected',
     ];
     for (const type of events) {
       this.eventBus.subscribe(type, (ev) => this.handleDomainEvent(ev));

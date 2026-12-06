@@ -40,7 +40,7 @@ export class AttendanceRouter extends BaseRouter {
     this.put(
       '/courses/:courseId/:date',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       this.validator.validate({ body: markAttendanceSchema }),
       this.controller.markDay,
     );
@@ -48,7 +48,7 @@ export class AttendanceRouter extends BaseRouter {
     this.post(
       '/courses/:courseId/:date/import',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       upload.single('file'),
       this.controller.importDay,
     );

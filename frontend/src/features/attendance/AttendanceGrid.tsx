@@ -34,7 +34,16 @@ function localToday(): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
-export function AttendanceGrid({ courseId }: { courseId: string }) {
+/**
+ * Teachers mark attendance here. With `readOnly` (admin view) it only shows what the teacher saved.
+ */
+export function AttendanceGrid({
+  courseId,
+  readOnly = false,
+}: {
+  courseId: string;
+  readOnly?: boolean;
+}) {
   const queryClient = useQueryClient();
   const [date, setDate] = useState(localToday);
   const [group, setGroup] = useState<string>(''); // sectionId, '' = whole class
@@ -76,9 +85,10 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
 
   const counts = useMemo(() => {
     const c = { PRESENT: 0, ABSENT: 0, LATE: 0 };
-    for (const r of roster) c[statuses[r.studentId] ?? 'PRESENT']++;
+    // read-only: only count what was actually saved
+    for (const r of roster) if (!readOnly || r.marked) c[statuses[r.studentId] ?? 'PRESENT']++;
     return c;
-  }, [roster, statuses]);
+  }, [roster, statuses, readOnly]);
   const savedCount = roster.filter((r) => r.marked).length;
 
   const saveMutation = useMutation({
@@ -104,7 +114,10 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
       const form = new FormData();
       form.append('file', sheetFile);
       const qs = group ? `?sectionId=${encodeURIComponent(group)}` : '';
-      return apiClient.post<ImportResult>(`/api/attendance/courses/${courseId}/${date}/import${qs}`, form);
+      return apiClient.post<ImportResult>(
+        `/api/attendance/courses/${courseId}/${date}/import${qs}`,
+        form,
+      );
     },
     onSuccess: (res) => {
       setLastImport(res);
@@ -141,7 +154,10 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
     });
 
   const downloadTemplate = () => {
-    const lines = ['rollNumber,name,status', ...roster.map((r) => `${r.rollNumber ?? ''},"${r.studentName}",P`)];
+    const lines = [
+      'rollNumber,name,status',
+      ...roster.map((r) => `${r.rollNumber ?? ''},"${r.studentName}",P`),
+    ];
     const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -151,7 +167,8 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
     URL.revokeObjectURL(url);
   };
 
-  const percent = roster.length ? Math.round(((counts.PRESENT + counts.LATE) / roster.length) * 100) : 0;
+  const counted = readOnly ? savedCount : roster.length;
+  const percent = counted ? Math.round(((counts.PRESENT + counts.LATE) / counted) * 100) : 0;
 
   return (
     <div className="space-y-6">
@@ -193,52 +210,71 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
               </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setAll('PRESENT')} disabled={roster.length === 0}>
-              <Check className="h-4 w-4" />
-              All present
-            </Button>
-            <Button variant="secondary" onClick={() => setAll('ABSENT')} disabled={roster.length === 0}>
-              <X className="h-4 w-4" />
-              All absent
-            </Button>
-            <Button
-              onClick={() => saveMutation.mutate()}
-              disabled={saveMutation.isPending || roster.length === 0}
-            >
-              {saveMutation.isPending ? 'Saving…' : `Save ${roster.length} students`}
-            </Button>
-          </div>
+          {!readOnly && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setAll('PRESENT')}
+                disabled={roster.length === 0}
+              >
+                <Check className="h-4 w-4" />
+                All present
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setAll('ABSENT')}
+                disabled={roster.length === 0}
+              >
+                <X className="h-4 w-4" />
+                All absent
+              </Button>
+              <Button
+                onClick={() => saveMutation.mutate()}
+                disabled={saveMutation.isPending || roster.length === 0}
+              >
+                {saveMutation.isPending ? 'Saving…' : `Save ${roster.length} students`}
+              </Button>
+            </div>
+          )}
         </div>
 
-        {roster.length > 0 && (
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
-            <span>
-              <strong className="font-[540]">{counts.PRESENT}</strong> present
-            </span>
-            <span>
-              <strong className="font-[540]">{counts.ABSENT}</strong> absent
-            </span>
-            <span>
-              <strong className="font-[540]">{counts.LATE}</strong> late
-            </span>
-            <span>
-              <strong className="font-[540]">{percent}%</strong> attendance
-            </span>
-            <span className="opacity-70">
-              {savedCount === roster.length
-                ? 'Saved for this date'
-                : savedCount > 0
-                  ? `${savedCount} of ${roster.length} saved`
-                  : 'Not saved yet'}
-            </span>
-          </div>
+        {readOnly && roster.length > 0 && savedCount === 0 ? (
+          <p className="text-[14px] opacity-75">
+            The teacher has not taken attendance for this date.
+          </p>
+        ) : (
+          roster.length > 0 && (
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+              <span>
+                <strong className="font-[540]">{counts.PRESENT}</strong> present
+              </span>
+              <span>
+                <strong className="font-[540]">{counts.ABSENT}</strong> absent
+              </span>
+              <span>
+                <strong className="font-[540]">{counts.LATE}</strong> late
+              </span>
+              <span>
+                <strong className="font-[540]">{percent}%</strong> attendance
+              </span>
+              <span className="opacity-70">
+                {savedCount === roster.length
+                  ? 'Saved for this date'
+                  : savedCount > 0
+                    ? `${savedCount} of ${roster.length} saved`
+                    : 'Not saved yet'}
+              </span>
+            </div>
+          )
         )}
 
-        <p className="text-[13px] opacity-70">
-          Tip: click a row and press <kbd className="font-mono">P</kbd>, <kbd className="font-mono">A</kbd> or{' '}
-          <kbd className="font-mono">L</kbd>. It moves to the next student automatically.
-        </p>
+        {!readOnly && (
+          <p className="text-[13px] opacity-70">
+            Tip: click a row and press <kbd className="font-mono">P</kbd>,{' '}
+            <kbd className="font-mono">A</kbd> or <kbd className="font-mono">L</kbd>. It moves to
+            the next student automatically.
+          </p>
+        )}
 
         {isLoading ? (
           <div className="h-40 rounded-[16px] bg-[var(--surface-soft)] animate-pulse" />
@@ -254,16 +290,18 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
                   ref={(el) => {
                     rowRefs.current[idx] = el;
                   }}
-                  tabIndex={0}
-                  onFocus={() => setFocusedRow(idx)}
-                  onKeyDown={(e) => handleKeyDown(e, idx, row.studentId)}
+                  tabIndex={readOnly ? undefined : 0}
+                  onFocus={readOnly ? undefined : () => setFocusedRow(idx)}
+                  onKeyDown={readOnly ? undefined : (e) => handleKeyDown(e, idx, row.studentId)}
                   className={cn(
                     'flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 px-2 rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)]/30',
-                    focusedRow === idx && 'bg-[var(--surface-soft)]',
+                    !readOnly && focusedRow === idx && 'bg-[var(--surface-soft)]',
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 text-right text-[12px] opacity-50 tabular-nums">{idx + 1}</span>
+                    <span className="w-6 text-right text-[12px] opacity-50 tabular-nums">
+                      {idx + 1}
+                    </span>
                     <div className="min-w-0">
                       <p className="text-[15px] font-[480] truncate">{row.studentName}</p>
                       <p className="font-mono text-[12px] opacity-70">
@@ -273,28 +311,48 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
                     </div>
                   </div>
 
-                  <div className="inline-flex rounded-[50px] border border-[var(--hairline)] bg-[var(--canvas)] p-1 gap-1 self-start sm:self-auto">
-                    {(['PRESENT', 'ABSENT', 'LATE'] as const).map((st) => {
-                      const active = current === st;
-                      return (
-                        <button
-                          key={st}
-                          type="button"
-                          aria-label={`${row.studentName} ${st.toLowerCase()}`}
-                          onClick={() => setStatuses((s) => ({ ...s, [row.studentId]: st }))}
-                          className={cn(
-                            'rounded-[50px] px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer',
-                            active && st === 'PRESENT' && 'bg-emerald-600 text-white',
-                            active && st === 'ABSENT' && 'bg-red-600 text-white',
-                            active && st === 'LATE' && 'bg-amber-500 text-black',
-                            !active && 'hover:bg-[var(--surface-soft)]',
-                          )}
-                        >
-                          {st === 'PRESENT' ? 'P' : st === 'ABSENT' ? 'A' : 'L'}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {readOnly ? (
+                    <span
+                      className={cn(
+                        'self-start sm:self-auto rounded-[50px] px-3 py-1 text-[13px] font-medium',
+                        !row.marked && 'opacity-60',
+                        row.marked && current === 'PRESENT' && 'bg-emerald-600 text-white',
+                        row.marked && current === 'ABSENT' && 'bg-red-600 text-white',
+                        row.marked && current === 'LATE' && 'bg-amber-500 text-black',
+                      )}
+                    >
+                      {row.marked
+                        ? current === 'PRESENT'
+                          ? 'Present'
+                          : current === 'ABSENT'
+                            ? 'Absent'
+                            : 'Late'
+                        : 'Not marked'}
+                    </span>
+                  ) : (
+                    <div className="inline-flex rounded-[50px] border border-[var(--hairline)] bg-[var(--canvas)] p-1 gap-1 self-start sm:self-auto">
+                      {(['PRESENT', 'ABSENT', 'LATE'] as const).map((st) => {
+                        const active = current === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            aria-label={`${row.studentName} ${st.toLowerCase()}`}
+                            onClick={() => setStatuses((s) => ({ ...s, [row.studentId]: st }))}
+                            className={cn(
+                              'rounded-[50px] px-3.5 py-1.5 text-[13px] font-medium transition-colors cursor-pointer',
+                              active && st === 'PRESENT' && 'bg-emerald-600 text-white',
+                              active && st === 'ABSENT' && 'bg-red-600 text-white',
+                              active && st === 'LATE' && 'bg-amber-500 text-black',
+                              !active && 'hover:bg-[var(--surface-soft)]',
+                            )}
+                          >
+                            {st === 'PRESENT' ? 'P' : st === 'ABSENT' ? 'A' : 'L'}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -302,57 +360,66 @@ export function AttendanceGrid({ courseId }: { courseId: string }) {
         )}
       </Card>
 
-      <Card color="mint" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-[18px] font-[540] flex items-center gap-2">
-              Upload attendance sheet <Sparkles className="h-4 w-4" aria-hidden />
-            </h3>
-            <p className="text-[13px] opacity-80 max-w-[60ch]">
-              Excel or CSV for {date}
-              {group ? ` (${groups.find(([id]) => id === group)?.[1]} only)` : ''}. A sheet with{' '}
-              <code className="font-mono">rollNumber</code> and <code className="font-mono">status</code> (P/A/L)
-              columns is read directly. Any other layout, such as a register with date columns or a list of
-              absentees, is read by Gemini AI and matched to roll numbers.
-            </p>
-          </div>
-          <Button size="sm" variant="secondary" onClick={downloadTemplate} disabled={roster.length === 0}>
-            Download class sheet
-          </Button>
-        </div>
-        <FileDropzone
-          accept=".xlsx,.xls,.csv"
-          maxMb={5}
-          file={sheetFile}
-          onFileSelect={setSheetFile}
-          label="Drop Excel (.xlsx/.xls) or CSV attendance sheet"
-        />
-        {sheetFile && (
-          <Button onClick={() => importMutation.mutate()} disabled={importMutation.isPending}>
-            {importMutation.isPending ? 'Reading sheet…' : `Import attendance for ${date}`}
-          </Button>
-        )}
-        {lastImport && (
-          <div className="rounded-[12px] bg-[var(--canvas)] p-4 text-[13px] space-y-1">
-            <p>
-              <strong className="font-[540]">{lastImport.saved}</strong> students saved ·{' '}
-              {lastImport.method === 'gemini' ? 'read by Gemini AI' : 'read from sheet columns'}
-            </p>
-            {lastImport.notes && <p className="opacity-80">{lastImport.notes}</p>}
-            {lastImport.notMarked.length > 0 && (
-              <p className="opacity-80">
-                Not in the sheet ({lastImport.notMarked.length}): {lastImport.notMarked.slice(0, 12).join(', ')}
-                {lastImport.notMarked.length > 12 ? '…' : ''}
+      {!readOnly && (
+        <Card color="mint" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[18px] font-[540] flex items-center gap-2">
+                Upload attendance sheet <Sparkles className="h-4 w-4" aria-hidden />
+              </h3>
+              <p className="text-[13px] opacity-80 max-w-[60ch]">
+                Excel or CSV for {date}
+                {group ? ` (${groups.find(([id]) => id === group)?.[1]} only)` : ''}. A sheet with{' '}
+                <code className="font-mono">rollNumber</code> and{' '}
+                <code className="font-mono">status</code> (P/A/L) columns is read directly. Any
+                other layout, such as a register with date columns or a list of absentees, is read
+                by Gemini AI and matched to roll numbers.
               </p>
-            )}
-            {lastImport.errors.slice(0, 5).map((e) => (
-              <p key={e} className="text-red-700 dark:text-red-400">
-                {e}
-              </p>
-            ))}
+            </div>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={downloadTemplate}
+              disabled={roster.length === 0}
+            >
+              Download class sheet
+            </Button>
           </div>
-        )}
-      </Card>
+          <FileDropzone
+            accept=".xlsx,.xls,.csv"
+            maxMb={5}
+            file={sheetFile}
+            onFileSelect={setSheetFile}
+            label="Drop Excel (.xlsx/.xls) or CSV attendance sheet"
+          />
+          {sheetFile && (
+            <Button onClick={() => importMutation.mutate()} disabled={importMutation.isPending}>
+              {importMutation.isPending ? 'Reading sheet…' : `Import attendance for ${date}`}
+            </Button>
+          )}
+          {lastImport && (
+            <div className="rounded-[12px] bg-[var(--canvas)] p-4 text-[13px] space-y-1">
+              <p>
+                <strong className="font-[540]">{lastImport.saved}</strong> students saved ·{' '}
+                {lastImport.method === 'gemini' ? 'read by Gemini AI' : 'read from sheet columns'}
+              </p>
+              {lastImport.notes && <p className="opacity-80">{lastImport.notes}</p>}
+              {lastImport.notMarked.length > 0 && (
+                <p className="opacity-80">
+                  Not in the sheet ({lastImport.notMarked.length}):{' '}
+                  {lastImport.notMarked.slice(0, 12).join(', ')}
+                  {lastImport.notMarked.length > 12 ? '…' : ''}
+                </p>
+              )}
+              {lastImport.errors.slice(0, 5).map((e) => (
+                <p key={e} className="text-red-700 dark:text-red-400">
+                  {e}
+                </p>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

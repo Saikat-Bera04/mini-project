@@ -108,6 +108,8 @@ const STATUS_STYLE: Record<string, string> = {
   PENDING: 'bg-[var(--block-lilac)] text-[var(--ink)]',
   DROPPED: 'bg-[var(--surface-soft)] text-[var(--ink)]',
   CANCELLED: 'bg-[var(--surface-soft)] text-[var(--ink)]',
+  APPROVED: 'bg-[var(--block-mint)] text-[var(--ink)]',
+  REJECTED: 'bg-[var(--block-coral)] text-[var(--ink)]',
 };
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {

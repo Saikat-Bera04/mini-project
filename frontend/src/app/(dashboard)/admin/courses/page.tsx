@@ -8,8 +8,14 @@ import { DataTable, PageHeader, type ColumnDef } from '@/components/app/AppPrimi
 import { Button, Card, Input, Select } from '@/components/ui/primitives';
 import { apiClient, ApiError } from '@/lib/api/ApiClient';
 
+function academicYear(d = new Date()) {
+  const y = d.getFullYear();
+  return d.getMonth() >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+
 export default function AdminCoursesPage() {
   const queryClient = useQueryClient();
+  const [semester, setSemester] = useState('5');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [credits, setCredits] = useState('4');
@@ -37,8 +43,8 @@ export default function AdminCoursesPage() {
         code,
         name,
         credits: Number(credits),
-        semester: 3,
-        academicYear: '2026-27',
+        semester: Number(semester) || 1,
+        academicYear: academicYear(),
         departmentId: departmentId || depts?.data[0]?.id,
         instructorId: instructorId || instructors?.data[0]?.id,
         isOpenForEnrollment: true,
@@ -60,7 +66,7 @@ export default function AdminCoursesPage() {
     { key: 'code', header: 'Code', render: (c) => <span className="font-eyebrow">{c.code}</span> },
     { key: 'name', header: 'Course', render: (c) => <span className="font-[480]">{c.name}</span> },
     { key: 'dept', header: 'Department', render: (c) => c.departmentName ?? '—' },
-    { key: 'inst', header: 'Instructor', render: (c) => c.instructorName ?? '—' },
+    { key: 'inst', header: 'Teacher', render: (c) => c.instructorName ?? '—' },
     { key: 'enrolled', header: 'Enrolled', render: (c) => c.enrolledCount ?? 0 },
   ];
 
@@ -73,6 +79,15 @@ export default function AdminCoursesPage() {
           <Input placeholder="Code (e.g. CS305)" value={code} onChange={(e) => setCode(e.target.value)} />
           <Input placeholder="Course title" value={name} onChange={(e) => setName(e.target.value)} />
           <Input type="number" placeholder="Credits" value={credits} onChange={(e) => setCredits(e.target.value)} />
+          <Input
+            type="number"
+            min={1}
+            max={12}
+            placeholder="Semester"
+            aria-label="Semester"
+            value={semester}
+            onChange={(e) => setSemester(e.target.value)}
+          />
           <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
             {(depts?.data ?? []).map((d) => (
               <option key={d.id} value={d.id}>
