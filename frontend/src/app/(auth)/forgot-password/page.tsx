@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Forgot your key · Keylight';
+    document.title = 'Forgot password · Campus Portal';
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title="Forgot your key?"
+      title="Forgot your password?"
       subtitle="Enter your email and we will send a 30-minute reset link."
     >
       {message ? (

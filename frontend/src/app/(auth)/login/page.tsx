@@ -4,8 +4,86 @@ import { loginSchema, type SessionUser } from '@/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { LogoMark } from '@/components/app/BrandLogo';
 import { apiClient, ApiError } from '@/lib/api/ApiClient';
 import './login.css';
+
+type LoginRole = 'student' | 'instructor' | 'admin';
+
+const ROLES: Record<
+  LoginRole,
+  {
+    title: string;
+    blurb: string;
+    heading: string;
+    idLabel: string;
+    placeholder: string;
+    inputMode: 'numeric' | 'email';
+    hint: string;
+  }
+> = {
+  student: {
+    title: 'Student',
+    blurb: 'Attendance, marks, timetable and fees',
+    heading: 'Student sign in',
+    idLabel: 'Roll number',
+    placeholder: 'e.g. 13000124039',
+    inputMode: 'numeric',
+    hint: 'Use your university roll number and the password given by the college.',
+  },
+  instructor: {
+    title: 'Teacher',
+    blurb: 'Your classes, attendance and marks',
+    heading: 'Teacher sign in',
+    idLabel: 'Teacher email',
+    placeholder: 'e.g. pdcse@tmsl.com',
+    inputMode: 'email',
+    hint: 'Use the email the college office created for you.',
+  },
+  admin: {
+    title: 'Admin',
+    blurb: 'College office: students, fees and records',
+    heading: 'Admin sign in',
+    idLabel: 'Admin email',
+    placeholder: 'e.g. admin@college.edu',
+    inputMode: 'email',
+    hint: 'For college office staff only.',
+  },
+};
+
+const isRole = (v: string | null): v is LoginRole => v === 'student' || v === 'instructor' || v === 'admin';
+
+function RoleIcon({ role }: { role: LoginRole }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  if (role === 'student')
+    return (
+      <svg {...common}>
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+      </svg>
+    );
+  if (role === 'instructor')
+    return (
+      <svg {...common}>
+        <rect x="3" y="4" width="18" height="12" rx="2" />
+        <path d="M7 20h10M12 16v4M7 9h6M7 12h4" />
+      </svg>
+    );
+  return (
+    <svg {...common}>
+      <path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
 
 declare global {
   interface Window {
@@ -20,6 +98,7 @@ declare global {
 
 export default function LoginPage() {
   const router = useRouter();
+  const [role, setRole] = useState<LoginRole | null>(null);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -35,7 +114,22 @@ export default function LoginPage() {
 
   useEffect(() => {
     document.title = 'Sign in · Campus Portal';
+    // /login?as=student opens that form directly
+    const as = new URLSearchParams(window.location.search).get('as');
+    if (isRole(as)) setRole(as);
   }, []);
+
+  const chooseRole = (next: LoginRole | null) => {
+    setRole(next);
+    setErrorMsg(null);
+    setIdentifier('');
+    setPassword('');
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('as', next);
+    else url.searchParams.delete('as');
+    window.history.replaceState(null, '', url);
+    if (next) setTimeout(() => identityRef.current?.focus(), 0);
+  };
 
   useEffect(() => {
     if (!recaptchaSiteKey || !recaptchaRef.current) return;
@@ -55,29 +149,38 @@ export default function LoginPage() {
     return () => {
       script.remove();
     };
-  }, [recaptchaSiteKey]);
+  }, [recaptchaSiteKey, role]);
 
-  const fillDemo = (demoId: string) => {
-    setIdentifier(demoId);
-    setPassword('Password@123');
-    setErrorMsg(null);
-  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!identifier.trim()) {
+    const cfg = role ? ROLES[role] : null;
+    const id = identifier.trim();
+    if (!id) {
+      setErrorMsg(`Enter your ${cfg?.idLabel.toLowerCase() ?? 'email or roll number'}.`);
       identityRef.current?.focus();
       return;
     }
-    if (!password.trim()) {
+    if (role === 'student' && id.includes('@')) {
+      setErrorMsg('Students sign in with their roll number, not an email. Teachers and admins: go back and pick your role.');
+      identityRef.current?.focus();
+      return;
+    }
+    if (role && role !== 'student' && !id.includes('@')) {
+      setErrorMsg('Enter your email address. Students: go back and pick Student.');
+      identityRef.current?.focus();
+      return;
+    }
+    if (!password) {
+      setErrorMsg('Enter your password.');
       passwordRef.current?.focus();
       return;
     }
 
     const parsed = loginSchema.safeParse({
-      identifier,
+      identifier: id,
       password,
       remember,
       captchaToken,
@@ -112,10 +215,7 @@ export default function LoginPage() {
         <div className="brand__inset brand__top">
           <Link className="logo" href="/login" aria-label="Campus Portal home">
             <span className="logo__mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#030712" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                <path d="M6 12v5c3 3 9 3 12 0v-5" />
-              </svg>
+              <LogoMark size={40} />
             </span>
             <span className="logo__word">Campus Portal</span>
           </Link>
@@ -125,8 +225,8 @@ export default function LoginPage() {
           <div className="brand__inset hero">
             <h2 className="hero__title">Your campus, in one clear place.</h2>
             <p className="hero__copy">
-              Sign in with your university email or Student ID to check attendance, submit
-              coursework, view grades, and manage semester fees.
+              Students, teachers and the college office: check attendance, marks, timetable,
+              holidays and fees in one place.
             </p>
           </div>
 
@@ -249,20 +349,57 @@ export default function LoginPage() {
       <main className="auth">
         <div className="auth__main">
           <section className="panel" aria-labelledby="signin-title">
-            <span className="panel__eyebrow">Student · Faculty · Admin</span>
-            <h1 className="panel__title" id="signin-title">
-              Welcome back
-            </h1>
-            <p className="panel__sub">Sign in with your campus account to continue.</p>
+            <span className="panel__logo" aria-hidden="true">
+              <LogoMark size={48} />
+            </span>
 
-            <form className="form" id="signin" noValidate onSubmit={handleSubmit}>
-              <div className="field">
-                <label className="label" htmlFor="identity">
-                  Email or Student ID
-                </label>
-                <div className="control">
+            {!role ? (
+              <>
+                <h1 className="panel__title" id="signin-title">
+                  Welcome to Campus Portal
+                </h1>
+                <p className="panel__sub">Who are you signing in as?</p>
+
+                <div className="roles" role="list">
+                  {(Object.keys(ROLES) as LoginRole[]).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      role="listitem"
+                      className={`role role--${r}`}
+                      onClick={() => chooseRole(r)}
+                    >
+                      <span className="role__icon">
+                        <RoleIcon role={r} />
+                      </span>
+                      <span className="role__text">
+                        <span className="role__title">Login as {ROLES[r].title}</span>
+                        <span className="role__blurb">{ROLES[r].blurb}</span>
+                      </span>
+                      <svg
+                        className="role__chev"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+
+                <p className="switch">
+                  New student? <Link href="/register">Request student access</Link>
+                </p>
+              </>
+            ) : (
+              <>
+                <button type="button" className="back" onClick={() => chooseRole(null)}>
                   <svg
-                    className="control__icon"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -271,171 +408,201 @@ export default function LoginPage() {
                     strokeLinejoin="round"
                     aria-hidden="true"
                   >
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    <path d="m15 18-6-6 6-6" />
                   </svg>
-                  <input
-                    ref={identityRef}
-                    className="input"
-                    id="identity"
-                    name="identity"
-                    type="text"
-                    autoComplete="username"
-                    placeholder="e.g. student1@campus.test or CS24-001"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
+                  Change role
+                </button>
+                <span className={`panel__eyebrow panel__eyebrow--${role}`}>
+                  <RoleIcon role={role} />
+                  {ROLES[role].title}
+                </span>
+                <h1 className="panel__title" id="signin-title">
+                  {ROLES[role].heading}
+                </h1>
+                <p className="panel__sub">{ROLES[role].hint}</p>
 
-              <div className="field">
-                <label className="label" htmlFor="password">
-                  Password
-                </label>
-                <div className="control">
-                  <svg
-                    className="control__icon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  <input
-                    ref={passwordRef}
-                    className="input"
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    className="reveal"
-                    type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    aria-pressed={showPassword}
-                    aria-controls="password"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                  >
-                    <svg
-                      className="eye-open"
-                      style={{ display: showPassword ? 'none' : undefined }}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
-                    <svg
-                      className="eye-off"
-                      style={{ display: !showPassword ? 'none' : undefined }}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-                      <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-                      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
-                      <path d="m2 2 20 20" />
-                    </svg>
-                  </button>
-                </div>
-                {errorMsg && (
-                  <p className="login-alert" role="alert">
-                    {errorMsg}
+                <form className="form" id="signin" noValidate onSubmit={handleSubmit}>
+                  <div className="field">
+                    <label className="label" htmlFor="identity">
+                      {ROLES[role].idLabel}
+                    </label>
+                    <div className="control">
+                      {role === 'student' ? (
+                        <svg
+                          className="control__icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect x="3" y="4" width="18" height="16" rx="2" />
+                          <circle cx="9" cy="10" r="2" />
+                          <path d="M15 8h2M15 12h2M7 16h10" />
+                        </svg>
+                      ) : (
+                        <svg
+                          className="control__icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <rect x="2" y="4" width="20" height="16" rx="2" />
+                          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                        </svg>
+                      )}
+                      <input
+                        ref={identityRef}
+                        className="input"
+                        id="identity"
+                        name="identity"
+                        type={role === 'student' ? 'text' : 'email'}
+                        inputMode={ROLES[role].inputMode}
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder={ROLES[role].placeholder}
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        aria-invalid={!!errorMsg}
+                        aria-describedby={errorMsg ? 'login-error' : undefined}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label className="label" htmlFor="password">
+                      Password
+                    </label>
+                    <div className="control">
+                      <svg
+                        className="control__icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      <input
+                        ref={passwordRef}
+                        className="input"
+                        id="password"
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        placeholder="Enter your password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        aria-invalid={!!errorMsg}
+                        aria-describedby={errorMsg ? 'login-error' : undefined}
+                        required
+                      />
+                      <button
+                        className="reveal"
+                        type="button"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                        aria-controls="password"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                      >
+                        {showPassword ? (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                            <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                            <path d="m2 2 20 20" />
+                          </svg>
+                        ) : (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {errorMsg && (
+                    <p className="login-alert" id="login-error" role="alert">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <div className="row">
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        name="remember"
+                        checked={remember}
+                        onChange={(e) => setRemember(e.target.checked)}
+                      />
+                      <span className="check__box" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </span>
+                      <span className="check__text">Remember me</span>
+                    </label>
+                    <Link className="link-strong" href="/forgot-password">
+                      Forgot password?
+                    </Link>
+                  </div>
+
+                  {recaptchaSiteKey && (
+                    <div className="login-recaptcha">
+                      <div ref={recaptchaRef} />
+                    </div>
+                  )}
+
+                  <div className="cta-slot">
+                    <button className="cta" type="submit" disabled={submitting}>
+                      {submitting ? 'Signing in…' : `Sign in as ${ROLES[role].title}`}
+                    </button>
+                  </div>
+                </form>
+
+                {role === 'student' && (
+                  <p className="switch">
+                    New student? <Link href="/register">Request student access</Link>
                   </p>
                 )}
-              </div>
-
-              <div className="row">
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    name="remember"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                  />
-                  <span className="check__box" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  </span>
-                  <span className="check__text">Remember me</span>
-                </label>
-                <Link className="link-strong" href="/forgot-password">
-                  Forgot password?
-                </Link>
-              </div>
-
-              {recaptchaSiteKey && (
-                <div className="login-recaptcha">
-                  <div ref={recaptchaRef} />
-                </div>
-              )}
-
-              <div className="cta-slot">
-                <button className="cta" type="submit" disabled={submitting}>
-                  {submitting ? 'Signing in…' : 'Sign in'}
-                </button>
-              </div>
-            </form>
-
-            <div className="demo-box">
-              <p className="demo-box__title">Quick-fill demo account</p>
-              <div className="demo-chips">
-                <button
-                  type="button"
-                  className="demo-chip"
-                  onClick={() => fillDemo('CS24-001')}
-                >
-                  Student (CS24-001)
-                </button>
-                <button
-                  type="button"
-                  className="demo-chip"
-                  onClick={() => fillDemo('instructor1@campus.test')}
-                >
-                  Instructor
-                </button>
-                <button
-                  type="button"
-                  className="demo-chip"
-                  onClick={() => fillDemo('admin@campus.test')}
-                >
-                  Admin
-                </button>
-              </div>
-            </div>
-
-            <p className="switch">
-              New student on campus? <Link href="/register">Request student access</Link>
-            </p>
+              </>
+            )}
           </section>
         </div>
 

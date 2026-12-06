@@ -6,7 +6,8 @@
  *
  * Creates/updates (idempotent, never deletes students):
  *  - Sections A1/A2, B1/B2, C1/C2 → semester 5, academic year 2026-2027 (group 1 / group 2)
- *  - One teacher account per (initials, section): pdcsca@gmail.com / pdcsca@123
+ *  - One teacher account per teacher (initials): pdcse@tmsl.com / pdcse@123, covering every
+ *    section they teach. Older per-section accounts (pdcsca@gmail.com …) are merged into it.
  *  - One course per subject per section (e.g. PCC-CS502-5A), instructor + lab co-instructors
  *  - Enrolls every student of the section (both groups) in all its courses
  *  - Weekly timetable slots per group
@@ -205,24 +206,26 @@ async function main() {
   });
   console.log('Sections ready: A1 A2 B1 B2 C1 C2 (semester 5, 2026-2027)');
 
-  // Teachers: one account per initials per section
+  // Teachers: one account per initials (shared across sections A/B/C)
   const teacherId: Record<string, string> = {};
   const credentials: string[] = [];
-  for (const [sec, entries] of Object.entries(ROUTINE)) {
-    const initials = [...new Set(entries.flatMap((e) => e[6]))].sort();
-    for (const ini of initials) {
-      const handle = `${ini.toLowerCase()}csc${sec.toLowerCase()}`;
-      const email = `${handle}@gmail.com`;
-      const password = `${handle}@123`;
-      const passwordHash = await hasher.hash(password);
-      const user = await prisma.user.upsert({
-        where: { email },
-        update: { passwordHash, role: 'INSTRUCTOR', status: 'ACTIVE', departmentId: dept.id },
-        create: { email, passwordHash, name: `${ini} (CSE 5${sec})`, role: 'INSTRUCTOR', status: 'ACTIVE', departmentId: dept.id },
-      });
-      teacherId[`${ini}|${sec}`] = user.id;
-      credentials.push(`${email.padEnd(24)} ${password}`);
-    }
+  const allInitials = [...new Set(Object.values(ROUTINE).flatMap((entries) => entries.flatMap((e) => e[6])))].sort();
+  for (const ini of allInitials) {
+    const handle = `${ini.toLowerCase()}cse`;
+    const email = `${handle}@tmsl.com`;
+    const password = `${handle}@123`;
+    const passwordHash = await hasher.hash(password);
+    const user = await prisma.user.upsert({
+      where: { email },
+      update: { passwordHash, role: 'INSTRUCTOR', status: 'ACTIVE', departmentId: dept.id, name: `${ini} (CSE)` },
+      create: { email, passwordHash, name: `${ini} (CSE)`, role: 'INSTRUCTOR', status: 'ACTIVE', departmentId: dept.id },
+    });
+    for (const sec of Object.keys(ROUTINE)) teacherId[`${ini}|${sec}`] = user.id;
+    const sections = Object.entries(ROUTINE)
+      .filter(([, entries]) => entries.some((e) => e[6].includes(ini)))
+      .map(([sec]) => `5${sec}`)
+      .join(', ');
+    credentials.push(`${email.padEnd(20)} ${password.padEnd(12)} ${sections}`);
   }
   console.log(`Teacher accounts ready: ${credentials.length}`);
 
@@ -290,6 +293,41 @@ async function main() {
     slotCount += (await prisma.timetableSlot.createMany({ data: slots })).count;
   }
   console.log(`Courses: ${courseCount}, new enrollments: ${enrollCount}, timetable slots: ${slotCount}`);
+
+  // Merge the old per-section accounts (pdcsca@gmail.com …) into the new ones, then remove them.
+  // Courses were already reassigned above; move anything else they own so nothing is lost.
+  const oldAccounts = await prisma.user.findMany({
+    where: { role: 'INSTRUCTOR', email: { endsWith: '@gmail.com' } },
+    select: { id: true, email: true },
+  });
+  let merged = 0;
+  for (const old of oldAccounts) {
+    const m = old.email.match(/^([a-z]+)csc[abc]@gmail\.com$/);
+    const target = m ? teacherId[`${m[1]!.toUpperCase()}|A`] : undefined;
+    if (!target) continue;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.course.updateMany({ where: { instructorId: old.id }, data: { instructorId: target } });
+        const coCourses = await tx.course.findMany({ where: { coInstructors: { some: { id: old.id } } }, select: { id: true } });
+        for (const c of coCourses) {
+          await tx.course.update({
+            where: { id: c.id },
+            data: { coInstructors: { disconnect: { id: old.id }, connect: { id: target } } },
+          });
+        }
+        await tx.material.updateMany({ where: { uploadedById: old.id }, data: { uploadedById: target } });
+        await tx.submission.updateMany({ where: { gradedById: old.id }, data: { gradedById: target } });
+        await tx.attendance.updateMany({ where: { markedById: old.id }, data: { markedById: target } });
+        await tx.announcement.updateMany({ where: { authorId: old.id }, data: { authorId: target } });
+        await tx.notification.updateMany({ where: { userId: old.id }, data: { userId: target } });
+        await tx.auditLog.updateMany({ where: { actorId: old.id }, data: { actorId: target } });
+        await tx.user.delete({ where: { id: old.id } });
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
+    merged++;
+  }
+  if (merged) console.log(`Merged ${merged} old per-section teacher accounts into the new logins`);
 
   // Holidays 2027
   let hCount = 0;

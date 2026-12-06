@@ -33,6 +33,7 @@ import { useTheme } from 'next-themes';
 import * as React from 'react';
 import { Button } from '@/components/ui/primitives';
 import { apiClient } from '@/lib/api/ApiClient';
+import { LogoMark } from '@/components/app/BrandLogo';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -246,7 +247,11 @@ export function AppShell({
       >
         <div className="flex h-14 items-center justify-between border-b border-[var(--hairline)] px-4">
           {!collapsed && (
-            <Link href={`/${user.role.toLowerCase()}`} className="text-[18px] font-[540] tracking-[-0.3px]">
+            <Link
+              href={`/${user.role.toLowerCase()}`}
+              className="flex items-center gap-2.5 text-[17px] font-[540] tracking-[-0.3px]"
+            >
+              <LogoMark size={30} />
               Campus Portal
             </Link>
           )}
@@ -294,7 +299,10 @@ export function AppShell({
           />
           <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-[var(--canvas)] border-r border-[var(--hairline)] h-full">
             <div className="flex h-14 items-center justify-between border-b border-[var(--hairline)] px-4">
-              <span className="text-[18px] font-[540]">Campus Portal</span>
+              <span className="flex items-center gap-2.5 text-[17px] font-[540]">
+                <LogoMark size={28} />
+                Campus Portal
+              </span>
               <Button
                 variant="icon"
                 size="sm"

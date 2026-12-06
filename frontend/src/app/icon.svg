@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Campus Portal">
+  <rect width="64" height="64" rx="16" fill="#030712"/>
+  <!-- open book -->
+  <path d="M12 38.5c6.5-2.6 13.2-2.1 20 2 6.8-4.1 13.5-4.6 20-2V51c-6.5-2.6-13.2-2.1-20 2-6.8-4.1-13.5-4.6-20-2z" fill="#ffffff"/>
+  <path d="M32 40.5V53" stroke="#030712" stroke-width="1.6"/>
+  <!-- mortarboard -->
+  <path d="M32 11 54 21.5 32 32 10 21.5z" fill="#dceeb1"/>
+  <path d="M20 26.3v6.2c0 2.9 5.4 5 12 5s12-2.1 12-5v-6.2L32 32z" fill="#dceeb1" opacity=".78"/>
+  <!-- tassel -->
+  <path d="M50 23.4v9.4" stroke="#dceeb1" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="50" cy="34.4" r="2.2" fill="#dceeb1"/>
+</svg>

@@ -16,7 +16,7 @@ function ResetPasswordForm() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Reset password · Keylight';
+    document.title = 'Reset password · Campus Portal';
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

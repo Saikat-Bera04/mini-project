@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LogoMark } from '@/components/app/BrandLogo';
 import './login/login.css';
 
 export function AuthShell({
@@ -19,17 +20,7 @@ export function AuthShell({
         <div className="brand__inset brand__top">
           <Link className="logo" href="/login" aria-label="Campus Portal home">
             <span className="logo__mark" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#030712"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                <path d="M6 12v5c3 3 9 3 12 0v-5" />
-              </svg>
+              <LogoMark size={40} />
             </span>
             <span className="logo__word">Campus Portal</span>
           </Link>
@@ -39,8 +30,8 @@ export function AuthShell({
           <div className="brand__inset hero">
             <h2 className="hero__title">Your campus, in one clear place.</h2>
             <p className="hero__copy">
-              Sign in with your university email or Student ID to check attendance, submit
-              coursework, view grades, and manage semester fees.
+              Students, teachers and the college office: check attendance, marks, timetable,
+              holidays and fees in one place.
             </p>
           </div>
         </div>
@@ -53,7 +44,9 @@ export function AuthShell({
       <main className="auth">
         <div className="auth__main">
           <section className="panel">
-            <span className="panel__eyebrow">Campus Portal</span>
+            <span className="panel__logo" aria-hidden="true">
+              <LogoMark size={48} />
+            </span>
             <h1 className="panel__title">{title}</h1>
             <p className="panel__sub">{subtitle}</p>
             {children}

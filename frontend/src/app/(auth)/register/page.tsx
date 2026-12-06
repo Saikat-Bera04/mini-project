@@ -22,7 +22,7 @@ export default function RegisterPage() {
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Open a free space · Keylight';
+    document.title = 'Student registration · Campus Portal';
     apiClient
       .get<{ departments: DepartmentDto[]; sections: SectionDto[] }>('/api/auth/options')
       .then((res) => {
