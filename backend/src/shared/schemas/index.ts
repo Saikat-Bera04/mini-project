@@ -300,6 +300,10 @@ export const examScheduleSchema = z.object({
   room: z.string().trim().min(1).max(40),
 });
 
+export const reviewExamSchema = z.object({
+  note: z.string().trim().max(300).optional(),
+});
+
 // Profile
 export const updateProfileSchema = z.object({
   phone: z.string().trim().max(20).nullable().optional(),

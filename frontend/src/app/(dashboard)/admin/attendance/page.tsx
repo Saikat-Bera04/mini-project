@@ -13,12 +13,12 @@ export default function AdminAttendancePage() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Attendance"
-        title="Manage attendance"
-        description="Pick a section and subject, then mark attendance or upload an Excel/CSV sheet. Students see their updated percentage as soon as you save."
+        title="Attendance (view only)"
+        description="Teachers take attendance for their own classes. Pick a section, subject and date to see what they recorded."
       />
       <SectionCoursePicker courseId={courseId} onChange={onPick} />
       {courseId ? (
-        <AttendanceGrid key={courseId} courseId={courseId} />
+        <AttendanceGrid key={courseId} courseId={courseId} readOnly />
       ) : (
         <EmptyState title="No subject selected" description="Choose a section and subject above." />
       )}

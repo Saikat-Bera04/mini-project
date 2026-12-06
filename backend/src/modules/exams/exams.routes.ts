@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { examScheduleSchema, Role } from '../../shared';
+import { examScheduleSchema, reviewExamSchema, Role } from '../../shared';
 import { BaseRouter } from '../../core/http/BaseRouter';
 import type { AuthMiddleware } from '../../middleware/AuthMiddleware';
 import type { RoleGuard } from '../../middleware/RoleGuard';
@@ -18,12 +18,28 @@ export class ExamRouter extends BaseRouter {
 
   protected register(_router: Router): void {
     this.get('/', this.auth.authenticate, this.controller.list);
+    // Teachers propose exam dates for their own subjects
     this.post(
       '/',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       this.validator.validate({ body: examScheduleSchema }),
-      this.controller.create,
+      this.controller.propose,
+    );
+    // Admins approve (publish to students) or reject
+    this.post(
+      '/:id/approve',
+      this.auth.authenticate,
+      this.roleGuard.allow(Role.ADMIN),
+      this.validator.validate({ body: reviewExamSchema }),
+      this.controller.approve,
+    );
+    this.post(
+      '/:id/reject',
+      this.auth.authenticate,
+      this.roleGuard.allow(Role.ADMIN),
+      this.validator.validate({ body: reviewExamSchema }),
+      this.controller.reject,
     );
     this.delete(
       '/:id',

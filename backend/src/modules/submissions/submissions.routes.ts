@@ -51,7 +51,7 @@ export class SubmissionRouter extends BaseRouter {
     this.patch(
       '/:id/grade',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.INSTRUCTOR),
       this.validator.validate({ body: gradeSubmissionSchema }),
       this.controller.grade,
     );

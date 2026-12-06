@@ -36,7 +36,7 @@ export class CourseRouter extends BaseRouter {
     this.post(
       '/',
       this.auth.authenticate,
-      this.roleGuard.allow(Role.ADMIN, Role.INSTRUCTOR),
+      this.roleGuard.allow(Role.ADMIN),
       this.validator.validate({ body: courseSchema }),
       this.controller.create,
     );

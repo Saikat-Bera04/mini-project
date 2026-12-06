@@ -14,6 +14,7 @@ import type {
   Role,
   UserStatus,
   VerifiedVia,
+  ExamStatus,
 } from '../enums/index';
 
 export interface PaginationMeta {
@@ -386,6 +387,15 @@ export interface ExamScheduleDto {
   startTime: string;
   endTime: string;
   room: string;
+  status: ExamStatus;
+  /** Teacher who proposed the date */
+  requestedByName?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  /** Admin's reason when rejecting */
+  reviewNote?: string | null;
+  /** Lead teacher of the course, for the admin approval list */
+  teacherName?: string | null;
 }
 
 export interface AuditLogDto {

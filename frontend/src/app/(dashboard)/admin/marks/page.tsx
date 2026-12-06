@@ -13,12 +13,12 @@ export default function AdminMarksPage() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Academics"
-        title="Manage marks & grades"
-        description="Pick a section and subject to add assessments, enter or import marks, and release them. Students only see marks after you release them."
+        title="Marks & grades (view only)"
+        description="Teachers add assessments, enter marks and release them to students. Pick a section and subject to see the marks."
       />
       <SectionCoursePicker courseId={courseId} onChange={onPick} color="mint" />
       {courseId ? (
-        <GradebookGrid key={courseId} courseId={courseId} />
+        <GradebookGrid key={courseId} courseId={courseId} readOnly />
       ) : (
         <EmptyState title="No subject selected" description="Choose a section and subject above." />
       )}

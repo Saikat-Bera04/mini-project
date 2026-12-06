@@ -103,3 +103,10 @@ export const ExamType = {
   FINAL: 'FINAL',
 } as const;
 export type ExamType = (typeof ExamType)[keyof typeof ExamType];
+
+export const ExamStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+export type ExamStatus = (typeof ExamStatus)[keyof typeof ExamStatus];

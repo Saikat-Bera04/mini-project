@@ -8,6 +8,7 @@ import {
   StatusBadge,
   type ColumnDef,
 } from '@/components/app/AppPrimitives';
+import { EXAM_TYPE_LABEL, fmtExamDate, subjectCode } from '@/features/exams/examFormat';
 import { apiClient } from '@/lib/api/ApiClient';
 
 export default function StudentExamsPage() {
@@ -17,14 +18,10 @@ export default function StudentExamsPage() {
   });
 
   const columns: ColumnDef<ExamScheduleDto>[] = [
-    { key: 'course', header: 'Course', render: (e) => <span className="font-eyebrow">{e.courseCode}</span> },
-    { key: 'name', header: 'Title', render: (e) => <span className="font-[480]">{e.courseName}</span> },
-    { key: 'type', header: 'Type', render: (e) => <StatusBadge status="PENDING" label={e.type} /> },
-    {
-      key: 'date',
-      header: 'Date',
-      render: (e) => new Date(e.date).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }),
-    },
+    { key: 'name', header: 'Subject', render: (e) => <span className="font-[480]">{e.courseName}</span> },
+    { key: 'course', header: 'Code', render: (e) => <span className="font-mono text-[13px]">{subjectCode(e.courseCode)}</span> },
+    { key: 'type', header: 'Exam', render: (e) => <StatusBadge status="PENDING" label={EXAM_TYPE_LABEL[e.type] ?? e.type} /> },
+    { key: 'date', header: 'Date', render: (e) => <span className="whitespace-nowrap">{fmtExamDate(e.date)}</span> },
     { key: 'time', header: 'Time', render: (e) => `${e.startTime} – ${e.endTime}` },
     { key: 'room', header: 'Room', render: (e) => e.room },
   ];
@@ -34,12 +31,18 @@ export default function StudentExamsPage() {
       <PageHeader
         eyebrow="Examinations"
         title="Exam schedule"
-        description="Upcoming midterm and final examinations for your enrolled courses."
+        description="Exam dates for your subjects, as approved by the college office."
       />
       {isLoading ? (
         <div className="h-48 rounded-[24px] bg-[var(--surface-soft)] animate-pulse" />
       ) : (
-        <DataTable data={data} columns={columns} keyExtractor={(e) => e.id} />
+        <DataTable
+          data={data}
+          columns={columns}
+          keyExtractor={(e) => e.id}
+          emptyTitle="No exams scheduled yet"
+          emptyDescription="Exam dates appear here once the college office approves them."
+        />
       )}
     </div>
   );
